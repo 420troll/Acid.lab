@@ -1,0 +1,108 @@
+/* Original 2-D liquid-light model: advected phase and pigment, approximate
+   pressure projection, viscosity drag, surface tension and squeeze flow. */
+(function(root){
+'use strict';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+class LiquidEngine {
+ constructor(n=128,seed=419){
+  this.n=n;this.count=n*n;this.radius=n*.475;this.center=(n-1)/2;
+  this.mask=new Uint8Array(this.count);this.active=[];this.seed=seed>>>0;
+  for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++){let i=y*n+x;if(Math.hypot(x-this.center,y-this.center)<=this.radius){this.mask[i]=1;this.active.push(i);}}
+  const field=()=>new Float32Array(this.count);
+  this.u=field();this.v=field();this.tmpU=field();this.tmpV=field();this.p=field();this.q=field();this.div=field();this.phi=field();this.r=field();this.g=field();this.b=field();this.gap=field();
+  this.scratch=[field(),field(),field(),field()];this.lap=field();
+  this.viscosity=.48;this.tension=.55;this.strength=.8;this.flow=.10;this.mass=0;this.steps=0;this.time=0;
+  this.quality=9;this.clear();
+ }
+ random(){this.seed=(1664525*this.seed+1013904223)>>>0;return this.seed/4294967296;}
+ clear(){for(const f of [this.u,this.v,this.phi,this.r,this.g,this.b,this.gap])f.fill(0);this.mass=0;this.steps=0;this.time=0;}
+ seedDish(){
+  this.clear();
+  const colors=[[.08,.83,.97],[.95,.20,.04],[.85,.035,.25],[.24,.88,.08],[.18,.13,.96],[.92,.65,.04]];
+  for(let j=0;j<24;j++){let a=j*2.39996,d=.09+.31*Math.sqrt(j/23),x=.5+Math.cos(a)*d,y=.5+Math.sin(a)*d;let radius=j<4?.07+.025*this.random():.015+.037*this.random();this.drop(x,y,radius,colors[j%colors.length]);}
+  for(let j=0;j<4;j++)this.impulse(.25+.5*this.random(),.25+.5*this.random(),.18,(this.random()-.5)*.4,(this.random()-.5)*.4,0,0);
+ }
+ sample(f,x,y){
+  const n=this.n,c=this.center,dx=x-c,dy=y-c,dist=Math.hypot(dx,dy);
+  if(dist>this.radius-1.42){let k=(this.radius-1.42)/dist;x=c+dx*k;y=c+dy*k;}
+  x=clamp(x,1,n-2.001);y=clamp(y,1,n-2.001);const ix=x|0,iy=y|0,a=x-ix,b=y-iy,i=iy*n+ix;
+  return (f[i]*(1-a)+f[i+1]*a)*(1-b)+(f[i+n]*(1-a)+f[i+n+1]*a)*b;
+ }
+ drop(x,y,radius,color){
+  const n=this.n,cx=x*(n-1),cy=y*(n-1),r=Math.max(2,radius*n),r2=r*r;
+  for(let yy=Math.max(1,Math.floor(cy-r-2));yy<=Math.min(n-2,Math.ceil(cy+r+2));yy++) for(let xx=Math.max(1,Math.floor(cx-r-2));xx<=Math.min(n-2,Math.ceil(cx+r+2));xx++){
+   const i=yy*n+xx;if(!this.mask[i])continue;const d=Math.hypot(xx-cx,yy-cy);
+   const a=clamp((r-d)/1.5+.5,0,1);if(!a)continue;const old=this.phi[i],mix=(1-old)*a,paint=a*.82;this.phi[i]=old+mix;
+   this.r[i]=this.r[i]*(1-paint)+color[0]*paint;this.g[i]=this.g[i]*(1-paint)+color[1]*paint;this.b[i]=this.b[i]*(1-paint)+color[2]*paint;
+   this.mass+=mix;
+  }
+ }
+ impulse(x,y,radius,vx,vy,press=0,swirl=0,gapStrength=press){
+  const n=this.n,cx=x*(n-1),cy=y*(n-1),r=Math.max(2,radius*n),r2=r*r,range=r*2;
+  for(let yy=Math.max(1,Math.floor(cy-range));yy<=Math.min(n-2,Math.ceil(cy+range));yy++)for(let xx=Math.max(1,Math.floor(cx-range));xx<=Math.min(n-2,Math.ceil(cx+range));xx++){
+   const i=yy*n+xx;if(!this.mask[i])continue;let dx=xx-cx,dy=yy-cy,d2=dx*dx+dy*dy;if(d2>range*range)continue;
+   const w=Math.exp(-d2/(r2)),dist=Math.sqrt(d2)+.5,radial=press*.75*w*Math.min(1,dist/r);
+   this.u[i]+=n*this.strength*(vx*w+radial*dx/dist-swirl*w*dy/r);
+   this.v[i]+=n*this.strength*(vy*w+radial*dy/dist+swirl*w*dx/r);
+   this.gap[i]=Math.max(this.gap[i],Math.min(.92,gapStrength*1.65*w));
+  }
+ }
+ boundary(){
+  const n=this.n,c=this.center;for(const i of this.active){let x=i%n,y=(i/n)|0,dx=x-c,dy=y-c,d=Math.hypot(dx,dy);if(d>this.radius-2){let dot=(this.u[i]*dx+this.v[i]*dy)/(d*d);if(dot>0){this.u[i]-=dot*dx;this.v[i]-=dot*dy;}}}
+ }
+ project(){
+  const n=this.n,m=this.mask,u=this.u,v=this.v,p=this.p,q=this.q;this.p.fill(0);this.q.fill(0);
+  for(const i of this.active)this.div[i]=-.5*((m[i+1]?u[i+1]:0)-(m[i-1]?u[i-1]:0)+(m[i+n]?v[i+n]:0)-(m[i-n]?v[i-n]:0));
+  for(let j=0;j<this.quality;j++){
+   for(const i of this.active){let k=m[i-1]+m[i+1]+m[i-n]+m[i+n];q[i]=(this.div[i]+p[i-1]+p[i+1]+p[i-n]+p[i+n])/Math.max(k,1);}
+   p.set(q);
+  }
+  for(const i of this.active){u[i]-=.5*((m[i+1]?p[i+1]:p[i])-(m[i-1]?p[i-1]:p[i]));v[i]-=.5*((m[i+n]?p[i+n]:p[i])-(m[i-n]?p[i-n]:p[i]));}
+  this.boundary();
+ }
+ step(dt=1/45,touches=[]){
+  dt=clamp(dt,.001,.035);let n=this.n,c=this.center,m=this.mask,phi=this.phi,u=this.u,v=this.v,gap=this.gap;
+  this.steps++;this.time+=dt;
+  // Ink-dependent drag and a curvature-inspired interfacial force oppose excessive stretching.
+  for(const i of this.active){let center=phi[i];this.lap[i]=(m[i-1]?phi[i-1]:center)+(m[i+1]?phi[i+1]:center)+(m[i-n]?phi[i-n]:center)+(m[i+n]?phi[i+n]:center)-4*center;}
+  for(const i of this.active){
+   let x=i%n,y=(i/n)|0,dx=(x-c)/this.radius,dy=(y-c)/this.radius,drag=Math.exp(-dt*(.65+this.viscosity*(1+3*phi[i]))),omega=this.flow*(.85+.25*Math.sin(this.time*.19)+.6*(dx*dx+dy*dy));
+   let gx=.5*(phi[i+1]-phi[i-1]),gy=.5*(phi[i+n]-phi[i-n]),cap=this.tension*this.lap[i]*17;
+   u[i]=u[i]*drag+dt*(-omega*dy*n+cap*gx);v[i]=v[i]*drag+dt*(omega*dx*n+cap*gy);
+   gap[i]*=Math.exp(-dt*2.5);
+  }
+  for(const touch of touches){
+   const press=touch.mode==='press'?touch.press*dt*5:0,blow=touch.mode==='blow'?touch.press*dt*3:0;
+   this.impulse(touch.x,touch.y,touch.radius,touch.vx*dt*7,touch.vy*dt*7,press+blow,touch.mode==='stir'?touch.swirl*dt:0);
+  }
+  this.project();
+  // Semi-Lagrangian flow transport: velocities and pigment retain momentum.
+  for(const i of this.active){let x=i%n,y=(i/n)|0,px=x-clamp(u[i],-n*2,n*2)*dt,py=y-clamp(v[i],-n*2,n*2)*dt;
+   this.tmpU[i]=this.sample(u,px,py);this.tmpV[i]=this.sample(v,px,py);
+  }
+  u.set(this.tmpU);v.set(this.tmpV);this.project();
+  // Thin-plate squeeze flow is deliberately applied after the divergence-free
+  // projection: a moving vertical gap introduces planar displacement.
+  for(const t of touches)if(t.mode==='press'||t.mode==='blow')this.impulse(t.x,t.y,t.radius,0,0,t.press*dt*6,0,t.mode==='press'?t.press*.55:0);
+  const fs=[phi,this.r,this.g,this.b],dest=this.scratch;
+  let total=0;
+  for(const i of this.active){
+   const x=i%n,y=(i/n)|0,px=x-clamp(u[i],-n*2,n*2)*dt,py=y-clamp(v[i],-n*2,n*2)*dt;
+   const f=clamp(this.sample(phi,px,py),0,1);
+   // Phase separation rather than smoke-like dye diffusion. Restore some sharpness.
+   const sharp=clamp(f+dt*(1.1+this.tension*1.5)*f*(1-f)*(2*f-1),0,1);
+   dest[0][i]=sharp;total+=sharp;
+   for(let j=1;j<4;j++)dest[j][i]=clamp(this.sample(fs[j],px,py),0,1);
+  }
+  // Correct approximate mass drift gently, concentrating correction at interfaces.
+  const error=this.mass-total;let weight=0;for(const i of this.active){const f=dest[0][i];weight+=f*(1-f);}
+  const correction=clamp(error/Math.max(weight,1),-.72,.72);
+  for(const i of this.active){let f=dest[0][i];dest[0][i]=clamp(f+correction*f*(1-f),0,1);}
+  for(let j=0;j<4;j++)fs[j].set(dest[j]);
+ }
+ pack(oil,depth){
+  for(let i=0;i<this.count;i++){let p=i*4;oil[p]=Math.round(clamp(this.r[i],0,1)*255);oil[p+1]=Math.round(clamp(this.g[i],0,1)*255);oil[p+2]=Math.round(clamp(this.b[i],0,1)*255);oil[p+3]=Math.round(clamp(this.phi[i],0,1)*255);depth[p]=Math.round(clamp(this.gap[i],0,1)*255);depth[p+1]=depth[p+2]=0;depth[p+3]=this.mask[i]?255:0;}
+ }
+}
+if(typeof module!=='undefined')module.exports={LiquidEngine};else root.LiquidEngine=LiquidEngine;
+})(typeof globalThis!=='undefined'?globalThis:this);
