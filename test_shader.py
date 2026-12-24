@@ -14,9 +14,8 @@ assert f(E,'eglChooseConfig',U,P,C.POINTER(I),C.POINTER(P),I,C.POINTER(I))(d,arr
 surf=f(E,'eglCreatePbufferSurface',P,P,P,C.POINTER(I))(d,cfg,arr(0x3057,64,0x3056,64,0x3038))
 ctx=f(E,'eglCreateContext',P,P,P,P,C.POINTER(I))(d,cfg,None,arr(0x3098,2,0x3038))
 assert f(E,'eglMakeCurrent',U,P,P,P,P)(d,surf,surf,ctx)
-src=open(__import__('pathlib').Path(__file__).with_name('index.html')).read()
-vert=re.search(r"const vert='(.*?)';",src,re.S).group(1)
-frag=re.search(r'const frag=`(.*?)`;',src,re.S).group(1)
+from pathlib import Path
+root=Path(__file__).parent
 def compile(kind,source):
  sh=f(G,'glCreateShader',U,U)(kind)
  p=S(source.encode())
@@ -26,10 +25,17 @@ def compile(kind,source):
  buf=C.create_string_buffer(8192);f(G,'glGetShaderInfoLog',None,U,I,P,P)(sh,8192,None,buf)
  assert ok.value,buf.value
  return sh
-vs=compile(0x8b31,vert);fs=compile(0x8b30,frag)
-pr=f(G,'glCreateProgram',U)()
-for sh in (vs,fs): f(G,'glAttachShader',None,U,U)(pr,sh)
-f(G,'glLinkProgram',None,U)(pr);ok=I();f(G,'glGetProgramiv',None,U,U,C.POINTER(I))(pr,0x8b82,C.byref(ok))
-buf=C.create_string_buffer(8192);f(G,'glGetProgramInfoLog',None,U,I,P,P)(pr,8192,None,buf)
-assert ok.value,buf.value
-print('PASS: GLES2 vertex/fragment shader compilation and linking, Mesa software EGL')
+for filename, vpat, fpat in [
+ ("index.html", r"const vert='(.*?)';", r"const frag=`(.*?)`;"),
+ ("liquid.html", r"const vertex=`(.*?)`;", r"const fragment=`(.*?)`;")
+]:
+ src=(root/filename).read_text()
+ vert=re.search(vpat,src,re.S).group(1)
+ frag=re.search(fpat,src,re.S).group(1)
+ vs=compile(0x8b31,vert);fs=compile(0x8b30,frag)
+ pr=f(G,'glCreateProgram',U)()
+ for sh in (vs,fs): f(G,'glAttachShader',None,U,U)(pr,sh)
+ f(G,'glLinkProgram',None,U)(pr);ok=I();f(G,'glGetProgramiv',None,U,U,C.POINTER(I))(pr,0x8b82,C.byref(ok))
+ buf=C.create_string_buffer(8192);f(G,'glGetProgramInfoLog',None,U,I,P,P)(pr,8192,None,buf)
+ assert ok.value,buf.value
+ print('PASS: '+filename+' GLES2 shader compilation and linking, Mesa software EGL')
