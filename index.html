@@ -12,7 +12,7 @@ body.output #app{display:none}body.output #projection{display:block}#projection{
 </style></head>
 <body>
 <div id="app">
-<header><h1>ACID LAB</h1><div id="status" role="status">OPTICAL LIGHT TABLE · 0.1</div><button id="frames" class="active">Frames</button><button id="black">Blackout</button><button id="project">CRT OUT ↗</button></header>
+<header><h1>ACID LAB</h1><div id="status" role="status">OPTICAL LIGHT TABLE · 0.1</div><button id="liquid" onclick="location.href='./liquid.html'">Liquid Light</button><button id="frames" class="active">Frames</button><button id="black">Blackout</button><button id="project">CRT OUT ↗</button></header>
 <div id="work"><main id="table" aria-label="Multitouch optical light table"><canvas id="light"></canvas><div id="outlines"></div></main>
 <aside><h2>FILM STACK</h2><div id="stack"></div><div class="tools"><button id="up">Raise</button><button id="down">Lower</button><button id="duplicate">Copy</button><button id="remove">Remove</button><button id="reset">Center</button><button id="clear">Clear</button></div><label>Line density <input id="density" type="range" min="10" max="100" value="48"></label><label>Ink opacity <input id="ink" type="range" min="10" max="100" value="90"></label><label>Rotation <input id="angle" type="range" min="-180" max="180" value="0"></label><label>Sheet size <input id="size" type="range" min="25" max="180" value="94"></label><p id="hint">Drag film onto the table. One finger slides; two fingers turn and resize. Grab numbered tabs to move separate sheets. Lock a sheet to reach the film below.</p></aside></div>
 <footer><h2>TRANSPARENCY LIBRARY</h2><div id="library"></div></footer></div>
