@@ -32,7 +32,7 @@ class LiquidEngine {
   const n=this.n,cx=x*(n-1),cy=y*(n-1),r=Math.max(2,radius*n),r2=r*r;
   for(let yy=Math.max(1,Math.floor(cy-r-2));yy<=Math.min(n-2,Math.ceil(cy+r+2));yy++) for(let xx=Math.max(1,Math.floor(cx-r-2));xx<=Math.min(n-2,Math.ceil(cx+r+2));xx++){
    const i=yy*n+xx;if(!this.mask[i])continue;const d=Math.hypot(xx-cx,yy-cy);
-   const a=clamp((r-d)/1.5+.5,0,1);if(!a)continue;const old=this.phi[i],mix=(1-old)*a,paint=a*.82;this.phi[i]=old+mix;
+   const a=clamp((r-d)/1.5+.5,0,1);if(!a)continue;const old=this.phi[i],mix=(1-old)*a,paint=a;this.phi[i]=old+mix;
    this.r[i]=this.r[i]*(1-paint)+color[0]*paint;this.g[i]=this.g[i]*(1-paint)+color[1]*paint;this.b[i]=this.b[i]*(1-paint)+color[2]*paint;
    this.mass+=mix;
   }
@@ -73,7 +73,7 @@ class LiquidEngine {
   }
   for(const touch of touches){
    const press=touch.mode==='press'?touch.press*dt*5:0,blow=touch.mode==='blow'?touch.press*dt*3:0;
-   this.impulse(touch.x,touch.y,touch.radius,touch.vx*dt*7,touch.vy*dt*7,press+blow,touch.mode==='stir'?touch.swirl*dt:0);
+   this.impulse(touch.x,touch.y,touch.radius,touch.vx*dt*3,touch.vy*dt*3,press+blow,touch.mode==='stir'?touch.swirl*dt:0);
   }
   this.project();
   // Semi-Lagrangian flow transport: velocities and pigment retain momentum.
@@ -83,21 +83,26 @@ class LiquidEngine {
   u.set(this.tmpU);v.set(this.tmpV);this.project();
   // Thin-plate squeeze flow is deliberately applied after the divergence-free
   // projection: a moving vertical gap introduces planar displacement.
-  for(const t of touches)if(t.mode==='press'||t.mode==='blow')this.impulse(t.x,t.y,t.radius,0,0,t.press*dt*6,0,t.mode==='press'?t.press*.55:0);
+  for(const t of touches)if(t.mode==='press'||t.mode==='blow')this.impulse(t.x,t.y,t.radius,0,0,t.press*dt*2.4,0,t.mode==='press'?t.press*.55:0);
   const fs=[phi,this.r,this.g,this.b],dest=this.scratch;
   let total=0;
   for(const i of this.active){
    const x=i%n,y=(i/n)|0,px=x-clamp(u[i],-n*2,n*2)*dt,py=y-clamp(v[i],-n*2,n*2)*dt;
    const f=clamp(this.sample(phi,px,py),0,1);
    // Phase separation rather than smoke-like dye diffusion. Restore some sharpness.
-   const sharp=clamp(f+dt*(1.1+this.tension*1.5)*f*(1-f)*(2*f-1),0,1);
-   dest[0][i]=sharp;total+=sharp;
+   const sharp=clamp(f+dt*(5+this.tension*6)*f*(1-f)*(2*f-1),0,1);
+   dest[0][i]=sharp;this.lap[i]=f;total+=sharp;
    for(let j=1;j<4;j++)dest[j][i]=clamp(this.sample(fs[j],px,py),0,1);
   }
   // Correct approximate mass drift gently, concentrating correction at interfaces.
   const error=this.mass-total;let weight=0;for(const i of this.active){const f=dest[0][i];weight+=f*(1-f);}
   const correction=clamp(error/Math.max(weight,1),-.72,.72);
-  for(const i of this.active){let f=dest[0][i];dest[0][i]=clamp(f+correction*f*(1-f),0,1);}
+  // Keep RGB premultiplied by oil fraction through sharpening and mass correction.
+  for(const i of this.active){
+   const f=dest[0][i],a=dest[0][i]=clamp(f+correction*f*(1-f),0,1);
+   const scale=a/Math.max(this.lap[i],1e-12);
+   for(let j=1;j<=3;j++)dest[j][i]=Math.min(a,dest[j][i]*scale);
+  }
   for(let j=0;j<4;j++)fs[j].set(dest[j]);
  }
  pack(oil,depth){
@@ -106,3 +111,4 @@ class LiquidEngine {
 }
 if(typeof module!=='undefined')module.exports={LiquidEngine};else root.LiquidEngine=LiquidEngine;
 })(typeof globalThis!=='undefined'?globalThis:this);
+
