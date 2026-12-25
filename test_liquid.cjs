@@ -19,3 +19,21 @@ for(const n of [96,128,192,256]){
  e.clear();assert.equal(sum(e.phi),0);
 }
 console.log('PASS: dual-touch motion, finite bounded fields, approximate phase-area preservation, squeeze depth, packing, drain.');
+
+{
+ const dish=new LiquidEngine(96);dish.seedDish();
+ Object.assign(dish,{strength:1.3,flow:.019,viscosity:.93,tension:.65});
+ for(let i=0;i<540;i++){
+  const a=i*.09;
+  dish.step(1/45,[{mode:'stir',x:.5+.22*Math.cos(a),y:.5+.22*Math.sin(a),vx:-.9*Math.sin(a),vy:.9*Math.cos(a),radius:.11,swirl:1,press:.7},{mode:'press',x:.48,y:.51,radius:.12,press:.85,vx:0,vy:0,swirl:0}]);
+ }
+ let chroma=0,area=0;
+ for(const j of dish.active){
+  const rgb=[dish.r[j],dish.g[j],dish.b[j]];
+  assert.ok(Math.max(...rgb)<=dish.phi[j]+1e-6);
+  chroma+=Math.max(...rgb)-Math.min(...rgb);
+  area+=dish.phi[j]>.38;
+ }
+ assert.ok(chroma>550 && area>1000);
+ console.log('PASS 12s stir and squeeze',area,'oil cells',Math.round(chroma),'summed chroma');
+}
