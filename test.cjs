@@ -96,6 +96,20 @@ await page.locator('#banks button').nth(2).tap();
 await page.locator('#solo').tap();
 await page.locator('.pattern:visible').first().tap();
 assert.equal(await page.evaluate(()=>state.layers[0].type),24);
+await page.locator('#banks button').nth(3).tap();
+assert.equal(await page.locator('.pattern:visible').count(),8);
+for(let i=0;i<8;i++){
+ await page.locator('.pattern:visible').nth(i).tap();
+ assert.deepEqual(await page.evaluate(()=>state.layers.map(l=>l.type)),[32+i,32+i]);
+ assert.ok(await page.evaluate(()=>state.layers[0].angle!==state.layers[1].angle));
+}
+await page.locator('#pair').tap();
+await page.locator('.pattern:visible').first().tap();
+assert.equal(await page.locator('.layer').count(),1);
+await page.locator('#solo').tap();
+await page.locator('#pair').tap();
+for(let i=0;i<4;i++)await page.locator('.pattern:visible').first().tap();
+assert.equal(await page.locator('.layer').count(),7,'a pair needs two free slots');
 assert.equal(output.url(),crtURL);
 assert.deepEqual(errors,[]);console.log('PASS: shader compilation, film stack, pointer drag, projector synchronization and blackout.');
 }finally{await browser.close();}
