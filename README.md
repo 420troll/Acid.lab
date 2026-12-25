@@ -1,6 +1,16 @@
-# ACID LAB 0.7 — TROLLfx
+# ACID LAB 0.8 — TROLLfx
 
 Restart the controller and the /?output=1 projector together. Both use version 6 of the shared renderer and channels. Existing labwc placement and launcher URLs still apply.
+
+## Overhead shortcuts
+
+Tap the dot of the film you want to edit. **ERASE · 3**, for example, clears film 3’s recorded gestures and leaves its pattern in place. The same action is available as **Erase loop** in the main controls. Locked films and active takes cannot be erased. The separate Wave motion oscillator has its own switch under Shape.
+
+**SLEW** cycles the selected film’s return time through off, 150, 450, 850, 1500 and 2500 ms. Start at 450 ms, the default. A smooth curve slows into both ends of the return and rotation follows the short arc. The return adds time to each recorded pass. Changing slew also retimes existing loops on that film. With slew off the loop restarts immediately.
+
+## Performance check on SPECTRA
+
+The controller preview has a width limit of 1200 pixels with one film, 1024 with two or three, 864 with four or five and 704 with six to eight. This reduces preview detail under load. The projector uses its own display dimensions. With the same moving stack in both windows, inspect `window.acidTiming` in each Chromium context. Compare two, four and eight films for 15 seconds each. Record the actual canvas dimensions, JS draw rate (fps), changes in the coalesced update count, and the projector’s latest ageMs. The latter measures elapsed time from controller publication through projector draw submission. It excludes touch sampling, GPU completion and display scanout. Use a camera showing both screens to measure visible lag.
 
 ## Playing and looping transparencies
 
