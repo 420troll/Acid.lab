@@ -1,4 +1,4 @@
-# ACID LAB 0.9.1 — TROLLfx
+# ACID LAB 0.10 — TROLLfx
 
 ## Codex handoff for SPECTRA
 
@@ -6,15 +6,15 @@
 2. Update the app served from `/home/troll/Acid.lab`. Preserve the dedicated Chromium profile, labwc rules, touch mappings and launcher. Restart only ACID LAB via `/home/troll/.local/bin/acid-lab-launch` in troll's desktop session. Reloading clears in-memory loops. Leave unrelated Chromium sessions and HDMI-A-1 alone.
 3. Verify the controller on HDMI-A-2 and the clean 704 × 432 program on Composite-1, with accelerated rendering. Check Liquid Light L1–L4 while stirring, blackout, and return to Acetate. Check that the existing projector follows without opening extra windows.
 4. Check M1, M2, M6 and M8 under Moiré. Test pause, erase and re-record. Check two, four and eight moving layers using the timing procedure below. Report controller and projector rates, message age and any stalls. Close any temporary debugging listener.
-5. Leave M1 Ripple Disc running on a fresh Moiré stack with the controller ready to play. Report the installed commit and any unverified hardware checks.
+5. Leave Liquid Light running in L4 Both with Cyan in front, Magenta behind and Bubble drift at 12 with the controller ready to play. Report the installed commit and any unverified hardware checks.
 
 ## Recall the preview settings
 
 **Moiré → Demo • replace stack** loads M1–M8. This replaces all films and their recordings. Each pair uses the preview palette and a six-second slide and rotation on the upper film. The path closes on itself with slew off. Pause, erase or overdub it like a hand-recorded loop. Lamp and feedback remain under live control. Use the startup lamp and feedback settings for the preview look.
 
-**Liquid Light** has L1 Plain, L2 Bubbles, L3 Focus and L4 Both. Switching changes only Bubbles and Focus split. The selected dye, simulation and motion continue. The preview's finger gestures are not replayed. Moving either slider away from a preset shows Custom.
+**Liquid Light** has L1 Plain, L2 Front, L3 Rear and L4 Both. Switching changes only the two ink amounts. The selected dye, simulation and motion continue. The preview's finger gestures are not replayed. Moving either slider away from a preset shows Custom.
 
-Restart the controller and the /?output=1 projector together. Both use renderer revision 9 and the existing v6 channels. Existing labwc placement and launcher URLs still apply.
+Restart the controller and the /?output=1 projector together. Both use renderer revision 10 and the existing v6 channels. Existing labwc placement and launcher URLs still apply.
 
 ## Moiré and Liquid Light
 
@@ -22,7 +22,9 @@ Choose **Moiré**. **Pair** adds two independently playable copies of the same d
 
 Try Ripple Disc in Monochrome, Cyclone in Lagoon or Vega in Lagoon. Rotate only the upper sheet a few degrees, then record a short movement. Wave, cycles, density and phase change the spacing of the interference.
 
-In Liquid Light, **Bubbles** mixes in two planes of air beads. Each dye drop introduces a cluster. They follow the simulated flow at different speeds. **Focus split** reveals a displaced, softened image of the dye behind the sharper front surface. Set both to zero for a plain tray. The rear image is an optical effect using the same simulation. Drain clears both planes. The projector receives the two masks in the existing depth texture.
+In Liquid Light, choose **Front** and **Rear** colours independently from the footer. **Front ink** and **Rear ink** set their strengths. Each dye drop seeds both bubble layers. The upper layer has a sharper edge and moves faster. The lower layer has a softer rim. The shifted oil image has been removed.
+
+After the last touch, momentum decays for 1.2 simulation seconds. The oil and its pigment then stay fixed until the next gesture. **Bubble drift** moves the two layers in opposite directions even after the oil settles. Centre it at zero for a still tray or reverse it with negative values. On SPECTRA, stir and release, check for a stable oil outline after two seconds, and watch the beads for at least 30 seconds on both displays. Check zero drift and touch response after settling.
 
 ## Overhead shortcuts
 
