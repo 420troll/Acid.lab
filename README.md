@@ -1,13 +1,18 @@
-# ACID LAB 0.5 — TROLLfx
+# ACID LAB 0.6 — TROLLfx
 
+Restart the controller and the /?output=1 projector together. Both use version 6 of the shared renderer and channels. Existing labwc placement and launcher URLs still apply.
 
-**Optical** and **Island** add 20 sheets to the 14 in Classic. Select Add layer to toggle Solo, which replaces the stack each time a pattern is tapped. Load Look also replaces the stack. To try a combination, select Island, use Solo to load Fern, switch back to Add layer and add Optical → Contours with low ink.
+**Layers** selects, locks, copies and removes films. Double-tap the same numbered grip or list entry to remove an unlocked film. A drag or long hold cancels the tap sequence. Clear, Solo and Looks replace the whole stack, including locked layers. **Shape** holds transform and wave controls. **Looks** loads a starting stack. The app suppresses long-press context menus on both instruments.
+
+**Vintage** replaces Island with eight procedural optical films. Try Bubble in Lagoon, Arcade in Blacklight or Tunnel in Harvest. The palette selector colours the whole stack. For a single film, switch Add layer to Solo before tapping a tile. Turn Solo off to stack again. The design draws on compressed bands in 1960s Op Art and saturated psychedelic poster colours. See [The Responsive Eye](https://www.moma.org/documents/moma_catalogue_2808_300190234.pdf) and [Cooper Hewitt](https://www.cooperhewitt.org/2018/10/23/deliberately-disorienting/).
+
+**Liquid Light** uses a 160² simulation by default. The physics solver is unchanged. Cubic texture reconstruction, directional highlights, transmitted shadows and thickness shading simulate glass and dye. The projection crops the centre of the dish to fill the screen. Guides marks the 704 × 432 crop on the controller. The 720p output uses its own aspect ratio. If the Pi struggles, 128² keeps the new renderer. Changing the grid reseeds the dish.
 
 **Bend with touch** changes phase horizontally and wave depth vertically. Turn it off for pinch, rotate and slide. Numbered grips still move individual films while bending. Ripples sets wave count or tile scale depending on the film. Wave motion advances the selected sheet's phase until turned off or locked.
 
-**Liquid Light** starts with Bloom at 96². Press to plant six droplets and move to paint a multicoloured trail. Whirl spins clockwise on one side and counterclockwise on the other. The running projector renders oil data directly on its own 704 × 432 canvas. Use one controller and one /?output=1 projector. After updating, restart both windows to load the shared renderer. Check that the CRT fps reading appears, confirm Bloom is moving on Composite-1, then return to Acetate. An Open CRT button means no recent projector acknowledgement.
+**Liquid Light** starts with Bloom at 160². Press to plant six droplets and move to paint a multicoloured trail. Whirl spins clockwise on one side and counterclockwise on the other. The running projector renders oil data directly on its own 704 × 432 canvas. Use one controller and one /?output=1 projector. After updating, restart both windows to load the shared renderer. Check that the CRT fps reading appears, confirm Bloom is moving on Composite-1, then return to Acetate. An Open CRT button means no recent projector acknowledgement.
 
-**Lamp + Feedback** opens the transparency projector controls. The lamp starts at 70% with neutral glass. Pick a gel or tap the colour well. Switch feedback on to transform and return the previous frame. Zoom above 100% expands the echoes. Twist and Colour shift work in either direction. Drag in the CRT rectangle with this panel open to place the centre. Drag a film grip with another finger. Return to Film controls to keep the effect running while moving films normally.
+**Lamp + Feedback** opens the transparency projector controls. The lamp starts at 70% with neutral glass. Pick a gel or tap the colour well. Switch feedback on to transform and return the previous frame. Zoom above 100% expands the echoes. Twist and Colour shift work in either direction. With feedback enabled, drag in the rectangle to place the yellow pivot. Drag the dot directly from the film controls too. Tilt applies an offset and perspective to the previous frame. Recenter clears tilt and centres the pivot. Drag a film grip with another finger. Return to Film controls to keep the effect running while moving films normally.
 
 Clear trails reseeds the feedback from the live pattern. Recenter moves the pivot back to the middle. Lamp and gel changes clear old light. Each window holds its own history, so trails can differ with frame rate. This is simulated camera feedback with no camera access. The existing Acetate projector at `/?output=1` follows Liquid Light automatically. Use one controller in the same Chromium profile and origin. Reload both windows when upgrading. The CRT fps readout counts successful Liquid Light draw calls in the projector window. Check the physical display separately.
 The white rectangle marks the live CRT crop at 704 × 432. The tinted area outside it is working space. Every film extends indefinitely, even when zoomed or moved. Start with Sunburst, Lace, Prism and a second offset Sunburst.
@@ -17,7 +22,7 @@ The white rectangle marks the live CRT crop at 704 × 432. The tinted area outsi
 - Enable **Move all** to transform all unlocked films. Lock the ones you want to hold still. **Frames** hides the grips.
 - Liquid Light now carries pigment with oil through pressure changes, uses a dark violet background and keeps thinner oil visible.
 
-Reload both controller and projector after upgrading. Version 0.5 uses a separate transparency sync channel. Keep local Pi edits and launcher settings backed up before switching versions. Hardware touch and performance remain to be tested.
+Reload both controller and projector after upgrading. Version 0.6 uses a separate transparency sync channel. Keep local Pi edits and launcher settings backed up before switching versions. Hardware touch and performance remain to be tested.
 ## Launch
 On Raspberry Pi OS with Chromium and the existing Wayland desktop:
 ```sh
