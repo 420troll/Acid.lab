@@ -13,14 +13,16 @@
 #app,#projection{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas,.tab,.pattern,button,input[type=range]{-webkit-user-drag:none}
 @media(max-width:960px){header h1{display:none}header select{font-size:12px;padding:6px}}
+footer label{display:grid;gap:2px;font-size:13px}footer select{padding:7px}
+@media(max-width:950px){footer>div:first-child{display:none}footer{gap:6px;padding:4px}}
 </style></head><body>
-<div id="app"><header><h1>ACID LAB / LIQUID</h1><a href="./index.html">ACETATE ↗</a><span class="space"></span><select id="treatment" aria-label="Liquid optics"><option value="0">L1 · Plain</option><option value="1">L2 · Bubbles</option><option value="2">L3 · Focus</option><option value="3" selected>L4 · Both</option><option value="" disabled>Custom</option></select><button id="crt">CRT 704 × 432</button><button id="hd">720p OUT</button><button id="black">Blackout</button></header>
+<div id="app"><header><h1>ACID LAB / LIQUID</h1><a href="./index.html">ACETATE ↗</a><span class="space"></span><select id="treatment" aria-label="Liquid optics"><option value="0">L1 · Plain</option><option value="1">L2 · Front</option><option value="2">L3 · Rear</option><option value="3" selected>L4 · Both</option><option value="" disabled>Custom</option></select><button id="crt">CRT 704 × 432</button><button id="hd">720p OUT</button><button id="black">Blackout</button></header>
 <main id="layout"><section id="dish" aria-label="Liquid light performance surface"><canvas id="preview"></canvas><div id="cropGuide"></div><div id="contacts"></div><div id="readout" role="status">Liquid engine</div></section>
 <aside><h2>TOUCH TOOL</h2><div id="modes"><button data-mode="bloom" class="active">Bloom</button><button data-mode="spin">Whirl</button><button data-mode="press">Squish</button><button data-mode="stir">Stir</button><button data-mode="drop">Dye</button><button data-mode="blow">Blow</button></div>
-<label>Pressure <input id="strength" type="range" min="0" max="100" value="65"></label><label>Glass gap <input id="gap" type="range" min="0" max="100" value="48"></label><label>Viscosity <input id="viscosity" type="range" min="0" max="100" value="42"></label><label>Surface tension <input id="tension" type="range" min="0" max="100" value="65"></label><label>Bubbles <input id="bubbles" type="range" min="0" max="100" value="88"></label><label>Focus split <input id="focus" type="range" min="0" max="100" value="78"></label><label>Slow rotation <input id="flow" type="range" min="-100" max="100" value="12"></label><label>Fluid grid <select id="quality"><option value="96">96 × 96 / Fast</option><option value="128">128 × 128 / Normal</option><option value="160" selected>160 × 160 / Fine</option><option value="192">192 × 192 / Detail</option><option value="256">256 × 256 / High</option></select></label><div class="tools"><button id="seed">Re-form</button><button id="clear">Drain</button></div><div class="tools"><button id="pause">Pause</button><button id="guides" class="active">Guides</button></div></aside></main>
-<footer><div><h2>OIL DYES</h2><p>Choose dye, tap or drag to add</p></div><div id="colors"></div></footer></div>
+<label>Pressure <input id="strength" type="range" min="0" max="100" value="65"></label><label>Glass gap <input id="gap" type="range" min="0" max="100" value="48"></label><label>Viscosity <input id="viscosity" type="range" min="0" max="100" value="42"></label><label>Surface tension <input id="tension" type="range" min="0" max="100" value="65"></label><label>Front ink <input id="bubbles" type="range" min="0" max="100" value="88"></label><label>Rear ink <input id="focus" type="range" min="0" max="100" value="78"></label><label>Bubble drift <input id="flow" type="range" min="-100" max="100" value="12"></label><label>Fluid grid <select id="quality"><option value="96">96 × 96 / Fast</option><option value="128">128 × 128 / Normal</option><option value="160" selected>160 × 160 / Fine</option><option value="192">192 × 192 / Detail</option><option value="256">256 × 256 / High</option></select></label><div class="tools"><button id="seed">Re-form</button><button id="clear">Drain</button></div><div class="tools"><button id="pause">Pause</button><button id="guides" class="active">Guides</button></div></aside></main>
+<footer><div><h2>OIL DYES</h2><p>Choose dye, tap or drag to add</p></div><div id="colors"></div><label>Front <select id="frontInk"></select></label><label>Rear <select id="rearInk"></select></label></footer></div>
 <div id="projection"><canvas id="out"></canvas><p id="note">Waiting for Liquid Light… Double-click for fullscreen.</p></div><div id="error"></div>
-<script src="liquid-engine.js?v=9"></script><script>
+<script src="liquid-engine.js?v=10"></script><script>
 'use strict';
 // Keep a held contact on the instrument. Leave browser controls alone.
 for(const name of ['contextmenu','dragstart','selectstart']){
@@ -61,7 +63,7 @@ function move(e){const t=contacts.get(e.pointerId);if(!t)return;e.preventDefault
  }
  if(t.mode==='drop'&&now-t.lastDrop>44){engine.drop(t.x,t.y,.023+t.pressure*.043,t.dropColor);t.lastDrop=now;}}
 function end(e){const t=contacts.get(e.pointerId);if(t)t.el?.remove();contacts.delete(e.pointerId);}
-function snapshot(){engine.pack(oil,depth);return{type:'frame',n:engine.n,oil,depth,black:blackout,bubbles:+$('bubbles').value/100,focus:+$('focus').value/100,gap:+$('gap').value/100};}
+function snapshot(){engine.pack(oil,depth);return{type:'frame',n:engine.n,oil,depth,black:blackout,nearDye:shades[$('frontInk').selectedIndex][1],farDye:shades[$('rearInk').selectedIndex][1],bubbles:+$('bubbles').value/100,focus:+$('focus').value/100,gap:+$('gap').value/100};}
 function broadcast(now,force=false){if(force||now-lastSend>32){lastSend=now;channel.postMessage(lastFrame);}}
 function tick(now){
  const elapsed=lastTick?Math.min(.05,(now-lastTick)/1000):0;lastTick=now;acc+=elapsed;frameCount++;
@@ -78,6 +80,10 @@ function tick(now){
 function outputWindow(p){if(allPopups[p]&&!allPopups[p].closed){allPopups[p].focus();return;}allPopups[p]=window.open(p==='crt'?'./index.html?output=1':location.pathname+'?projection='+p,'acid-liquid-'+p,p==='crt'?'popup,width=704,height=432':'popup,width=1280,height=720');if(!allPopups[p])$('readout').textContent='Allow projector popups';}
 function init(){
  if(isOut){document.body.classList.add('projector');renderer=makeRenderer($('out'),profile,fail);channel.onmessage=e=>{if(e.data.type==='frame'){lastFrame=e.data;renderer(lastFrame);$('note').style.display='none';}};window.addEventListener('resize',()=>renderer(lastFrame));$('projection').ondblclick=()=>document.documentElement.requestFullscreen?.().catch(()=>{});channel.postMessage({type:'hello'});return;}
+ for(const [id,pick] of [['frontInk',5],['rearInk',2]]){
+  for(const [name] of shades){const o=document.createElement('option');o.textContent=name;$(id).append(o)}
+  $(id).selectedIndex=pick;
+ }
  const looks=[[0,0],[88,0],[0,78],[88,78]];
  $('treatment').onchange=e=>{
   const [air,focus]=looks[Number(e.target.value)];
