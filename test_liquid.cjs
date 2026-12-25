@@ -40,3 +40,23 @@ console.log('PASS: dual-touch motion, finite bounded fields, approximate phase-a
  assert.ok(chroma>550 && area>1000);
  console.log('PASS 12s stir and squeeze',area,'oil cells',Math.round(chroma),'summed chroma');
 }
+
+{
+ const tray=new LiquidEngine(160);
+ tray.seedDish();tray.flow=.0192;
+ tray.impulse(.45,.47,.15,.2,-.12,.12,.25);
+ for(let i=0;i<60;i++)tray.step();
+ const fields=[tray.phi,tray.r,tray.g,tray.b];
+ const settled=fields.map(f=>f.slice());
+ const points=tray.beads.map(b=>[b.x,b.y]);
+ for(let i=0;i<45*60;i++)tray.step();
+ fields.forEach((f,i)=>assert.deepEqual(f,settled[i]));
+ for(const plane of [1,2])assert.ok(tray.beads.some((b,i)=>b.plane===plane&&Math.abs(b.x-points[i][0])>1));
+ tray.flow=0;
+ const still=tray.beads.map(b=>[b.x,b.y]);
+ for(let i=0;i<45;i++)tray.step();
+ tray.beads.forEach((b,i)=>assert.ok(Math.hypot(b.x-still[i][0],b.y-still[i][1])<1e-6));
+ tray.step(1/45,[{mode:'press',x:.48,y:.51,radius:.12,press:.85,vx:0,vy:0,swirl:0}]);
+ assert.notDeepEqual(tray.phi,settled[0]);
+ console.log('PASS 60s stable oil, two drifting bubble layers, drift off and touch wake');
+}
