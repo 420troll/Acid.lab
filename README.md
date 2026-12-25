@@ -1,6 +1,14 @@
-# ACID LAB 0.8 — TROLLfx
+# ACID LAB 0.9 — TROLLfx
 
-Restart the controller and the /?output=1 projector together. Both use version 6 of the shared renderer and channels. Existing labwc placement and launcher URLs still apply.
+Restart the controller and the /?output=1 projector together. Both use renderer revision 9 and the existing v6 channels. Existing labwc placement and launcher URLs still apply.
+
+## Moiré and Liquid Light
+
+Choose **Moiré**. **Pair** adds two independently playable copies of the same design, offset slightly in position, rotation and scale. Tap **Pair** to switch to **Single**. Adding a pair needs two free slots. To start fresh, tap **Add layer** until it reads **Solo • replace stack**. The next pattern replaces all films and their loops. Return to **Add layer** to keep that pair while adding more.
+
+Try Ripple Disc in Monochrome, Cyclone in Lagoon or Vega in Lagoon. Rotate only the upper sheet a few degrees, then record a short movement. Wave, cycles, density and phase change the spacing of the interference.
+
+In Liquid Light, **Bubbles** mixes in two planes of air beads. Each dye drop introduces a cluster. They follow the simulated flow at different speeds. **Focus split** reveals a displaced, softened image of the dye behind the sharper front surface. Set both to zero for a plain tray. The rear image is an optical effect using the same simulation. Drain clears both planes. The projector receives the two masks in the existing depth texture.
 
 ## Overhead shortcuts
 
