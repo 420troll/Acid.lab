@@ -112,3 +112,67 @@ class LiquidEngine {
 if(typeof module!=='undefined')module.exports={LiquidEngine};else root.LiquidEngine=LiquidEngine;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
+
+// Shared GL renderer for the performance surface and both projector sizes.
+if(typeof window!=='undefined')window.makeRenderer=(()=>{
+const vertex=`attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
+const fragment=`precision highp float;
+uniform sampler2D oilMap;
+uniform sampler2D depthMap;
+uniform vec2 resolution;
+uniform float texel;
+uniform float glassGap;
+uniform float black;
+uniform float exposure;
+vec4 field(vec2 p){return texture2D(oilMap,p);}
+void main(){
+ if(black>.5){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+ vec2 p=(gl_FragCoord.xy-.5*resolution)/resolution.y;p.y=-p.y;
+ float radius=length(p);
+ if(radius>.491){gl_FragColor=vec4(0.025,0.025,0.018,1.);return;}
+ vec2 uv=p+.5;vec4 f=field(uv);
+ float a=f.a;
+ float oil=smoothstep(.025,.44,a);
+ float left=field(uv-vec2(texel,0.)).a,right=field(uv+vec2(texel,0.)).a;
+ float up=field(uv-vec2(0.,texel)).a,down=field(uv+vec2(0.,texel)).a;
+ vec2 slope=vec2(right-left,down-up);
+ float border=clamp(length(slope)*2.2,0.,1.);
+ float xy=clamp(dot(slope,vec2(-.62,.85))*2.4,-1.,1.);
+ float depression=texture2D(depthMap,uv).r;
+ float pigmentThickness=max(.84,.92+.64*glassGap-.30*depression);
+ float rim=exp(-22500.*(radius-.474)*(radius-.474));
+ float density=.80+oil*.55+border*.35;
+ vec3 dye=clamp(f.rgb/max(a,.01),.015,1.);
+ float mean=dot(dye,vec3(.333333));
+ dye=clamp(vec3(mean)+1.55*(dye-mean),.015,1.);
+ vec3 beam=vec3(.98,.96,.86)*(1.-.27*radius*radius);
+ vec3 liquid=pow(dye,vec3(pigmentThickness*density)) * 1.22;
+ vec3 col=beam*mix(vec3(.075,.04,.155),liquid,oil);
+ // Thin-film interface lighting: curved meniscus casts a narrow dark outline
+ // plus directional highlights; no additive neon smoke or canned footage.
+ col*=1.-border*.37;
+ col+=vec3(.91,.88,.70)*max(0.,xy)*border*.36;
+ col*=1.-rim*.24;col+=vec3(.12,.12,.09)*rim;
+ col=mix(col,vec3(.015),smoothstep(.478,.491,radius));
+ gl_FragColor=vec4(clamp(col*exposure,0.,1.),1.);
+}`;
+function makeRenderer(canvas,profile,fail){const isOut=!!profile;
+ const gl=canvas.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true});
+ if(!gl)throw Error('WebGL not available. Check Chromium graphics acceleration.');
+ const shader=(type,code)=>{let s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
+ const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);
+ const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);let a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+ const U={};for(const n of ['oilMap','depthMap','resolution','texel','glassGap','black','exposure'])U[n]=gl.getUniformLocation(p,n);
+ const textures=[gl.createTexture(),gl.createTexture()];let size=0;
+ for(let i=0;i<2;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);}
+ gl.uniform1i(U.oilMap,0);gl.uniform1i(U.depthMap,1);
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('Graphics context lost. Reload Liquid Light.');});
+ return data=>{
+  if(!data)return;const rect=canvas.getBoundingClientRect();let w,h;if(isOut){[w,h]=profile==='crt'?[704,432]:[1280,720];}else{const scale=Math.min(1,960/Math.max(rect.width,rect.height));w=Math.max(1,Math.round(rect.width*scale));h=Math.max(1,Math.round(rect.height*scale));}
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  gl.viewport(0,0,w,h);for(let i=0;i<2;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);const src=i?data.depth:data.oil;if(size!==data.n)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,data.n,data.n,0,gl.RGBA,gl.UNSIGNED_BYTE,src);else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,data.n,data.n,gl.RGBA,gl.UNSIGNED_BYTE,src);}
+  size=data.n;gl.uniform2f(U.resolution,w,h);gl.uniform1f(U.texel,1/size);gl.uniform1f(U.glassGap,data.gap);gl.uniform1f(U.black,data.black?1:0);gl.uniform1f(U.exposure,1.0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return gl;
+ };
+}
+return makeRenderer;
+})();
