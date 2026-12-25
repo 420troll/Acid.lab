@@ -142,10 +142,18 @@ body.overhead #app{display:block;padding:0;background:#201e18}
 #benchPanel #benchSlew{min-width:140px}
 @media(max-width:1100px){#benchPanel button{font-size:11px;padding:0 9px}}
 @media(max-height:790px){#motionBar #slew{min-height:28px;padding:3px}}
+#banks button{padding-inline:12px}
+@media(max-width:1050px){#banks button{padding-inline:6px;font-size:12px}}
+.p32,.p33,.p37,.p39{background:repeating-radial-gradient(circle,#eee 0 1px,#141414 2px 3px)}
+.p33,.p37{background-blend-mode:difference;background-image:repeating-conic-gradient(white 0deg 6deg,black 6deg 12deg),repeating-radial-gradient(circle,white 0 1px,black 2px 3px)}
+.p34{background:repeating-radial-gradient(circle,white 0 1px,black 2px 3px) 0 0/14px 14px}
+.p35,.p38{background:repeating-linear-gradient(77deg,white 0 1px,black 2px 3px)}
+.p36{background:repeating-radial-gradient(ellipse,white 0 1px,black 2px 3px)}
+.p39{background-size:145% 145%}
 </style></head>
 <body>
 <div id="app">
-<header><h1>ACID LAB</h1><div id="status" role="status">OPTICAL LIGHT TABLE · 0.8</div><button id="liquid" onclick="location.href='./liquid.html'">Liquid Light</button><button id="fx">Lamp + Feedback</button><button id="link" aria-pressed="false">Move all</button><button id="bench">Overhead</button><button id="frames" class="active">Frames</button><button id="black">Blackout</button><button id="project">CRT OUT ↗</button></header>
+<header><h1>ACID LAB</h1><div id="status" role="status">OPTICAL LIGHT TABLE · 0.9</div><button id="liquid" onclick="location.href='./liquid.html'">Liquid Light</button><button id="fx">Lamp + Feedback</button><button id="link" aria-pressed="false">Move all</button><button id="bench">Overhead</button><button id="frames" class="active">Frames</button><button id="black">Blackout</button><button id="project">CRT OUT ↗</button></header>
 <div id="work"><main id="table" aria-label="Multitouch optical light table"><canvas id="light"></canvas><div id="glass"></div>
 <div id="leftDots" class="rail"></div><div id="rightDots" class="rail"></div><div id="gate"><b>CRT • 704 × 432</b></div><div id="target" hidden></div><div id="outlines"></div></main><div id="benchPanel"><button id="benchRec">● REC</button><button id="benchSlew">SLEW</button><button id="benchErase">ERASE</button><button id="leaveBench">EXIT</button></div>
 <aside id="optics" hidden>
@@ -172,10 +180,10 @@ body.overhead #app{display:block;padding:0;background:#201e18}
 <label>Ripples<input id="cycles" type="range" min="1" max="20"></label>
 <label>Phase<input id="phase" type="range" min="-180" max="180"></label>
 <label>Line density <input id="density" type="range" min="10" max="100" value="48"></label><label>Ink opacity <input id="ink" type="range" min="10" max="100" value="90"></label><label>Rotation <input id="angle" type="range" min="-180" max="180" value="0"></label><label>Zoom <input id="size" type="range" min="25" max="180" value="94"></label><p id="hint">Drag two different numbered grips to slide two films. Twist with two fingers inside the frame on the selected film. Move all links unlocked films.</p></section></aside></div>
-<footer><div id="banks"><button>Classic</button><button>Optical</button><button>Vintage</button><select id="palette" aria-label="Colour family"><option>Original</option><option>Blacklight</option><option>Lagoon</option><option>Harvest</option><option>Monochrome</option></select><button id="solo">Add layer</button></div><div id="library"></div></footer></div>
+<footer><div id="banks"><button>Classic</button><button>Optical</button><button>Vintage</button><button>Moiré</button><button id="pair" hidden>Pair</button><select id="palette" aria-label="Colour family"><option>Original</option><option>Blacklight</option><option>Lagoon</option><option>Harvest</option><option>Monochrome</option></select><button id="solo">Add layer</button></div><div id="library"></div></footer></div>
 <div id="projection"><canvas id="out"></canvas><canvas id="oilOut" style="display:none"></canvas><div id="outputnote">Waiting for light table… Double-click for fullscreen.</div></div>
 <div id="error"></div>
-<script src="liquid-engine.js?v=6"></script><script>
+<script src="liquid-engine.js?v=9"></script><script>
 'use strict';
 // Keep a held contact on the instrument. Leave browser controls alone.
 for(const name of ['contextmenu','dragstart','selectstart']){
@@ -183,7 +191,7 @@ for(const name of ['contextmenu','dragstart','selectstart']){
   if(e.target.closest?.('#app,#projection'))e.preventDefault();
  },{capture:true,passive:false});
 }
-const MAX=8, names=['Lines','Rings','Radial','Grid','Dots','Crosshatch','Spiral','Waves','Lotus','Vortex','Peacock','Op art','Prism','Ripple','Sunburst','Lace','Serpent','Rosette','Contours','Zebra','Mesh','Tiles','Iris','Lava','Pinch','Bubble','Arcade','Tunnel','Quilt','Slinky','Knot','Halo'];
+const MAX=8, names=['Lines','Rings','Radial','Grid','Dots','Crosshatch','Spiral','Waves','Lotus','Vortex','Peacock','Op art','Prism','Ripple','Sunburst','Lace','Serpent','Rosette','Contours','Zebra','Mesh','Tiles','Iris','Lava','Pinch','Bubble','Arcade','Tunnel','Quilt','Slinky','Knot','Halo','Ripple disc','Cyclone','Honeycomb','Dunes','Cathedral','Eclipse','Silk','Vega'];
 const $=id=>document.getElementById(id), output=new URLSearchParams(location.search).has('output');
 const channel=new BroadcastChannel('acid-lab-v06');
 let state={layers:[],selected:null,black:false,aspect:1.5,crop:.58,lamp:.7,tint:[1,1,1],loop:false,palette:0,tiltX:0,tiltY:0,amount:.79,zoom:1.09,twist:36*Math.PI/1800,shift:.05,cx:0,cy:0,epoch:0}, nextId=1, frames=true, popup=null, frame=0, renderer;
@@ -224,6 +232,34 @@ void main(){
  vec2 q=vec2(c*d.x+s*d.y,-s*d.x+c*d.y);
  vec4 w=shape[i];
  float density=m.y, mask=0.;
+ if(m.x>31.5){
+  // Each film carries just one screen. Interference comes from the other film.
+  float r=length(q),a=atan(q.y,q.x+.000001),z=w.z,b=w.x;
+  float n=floor(w.y+.5),f=0.;
+  if(m.x<32.5){
+   f=r*density*(1.+.055*b*sin(2.*n*a+z));
+  }else if(m.x<33.5){
+   f=r*density+b*(.52+3.*r)*sin(n*a-31.*r+z);
+  }else if(m.x<34.5){
+   vec2 v=q*(3.+.32*n);
+   vec2 h=vec2(1.,1.73205);
+   vec2 u=mod(v+.5*h,h)-.5*h,t=mod(v,h)-.5*h;
+   u=dot(u,u)<dot(t,t)?u:t;
+   f=length(u)*density/(3.+.32*n)+.38*b*cos(6.*atan(u.y,u.x+.000001)+z);
+  }else if(m.x<35.5){
+   f=density*(q.x+b*(.064*sin(q.y*1.6*n+z)+.021*sin(q.y*34.+q.x*10.-z)));
+  }else if(m.x<36.5){
+   f=(length(q-vec2(.19,0.))+length(q+vec2(.19,0.)))*density*.52+.63*b*cos(n*a+z);
+  }else if(m.x<37.5){
+   f=density*r+b*.95*sin(n*a+z)*cos(48.*r-z);
+  }else if(m.x<38.5){
+   f=q.x*density*(1.+.19*b*cos(1.1*n*q.y+z))+b*2.1*sin(q.x*19.+q.y*11.+z);
+  }else{
+   f=r*density+b*abs(sin(n*a+z))*r*11.;
+  }
+  light*=1.-m.z*.995*inkLine(f+.159155*z,.205);
+  continue;
+ }
  if(m.x>23.5){
   vec2 v=q*vec2(1.,1.);
   float z=w.z,bend=w.x,r=length(v);
@@ -799,7 +835,7 @@ function xy(e){
  const r=$('table').getBoundingClientRect(),scale=overhead?storedCrop/viewCrop():1;
  return {x:(e.clientX-r.left-r.width/2)*scale/r.height,y:(e.clientY-r.top-r.height/2)*scale/r.height};
 }
-function add(type,pos){if(state.layers.length>=MAX){$('status').textContent='Film stack full · 8 sheets';return null;}const id=nextId++; const l={id,type,x:pos?.x??(state.layers.length%3-1)*.07,y:pos?.y??0,angle:0,size:1.28,wave:type>=24?78:type===23?86:type>=21?12:type>=14?65:0,cycles:type===21?6:type===14?7:10,phase:0,density:type>=24?34:type===23?33:type===21?32:type===22?48:type===18?34:type===19?44:type===20?78:type===14?72:type>=14?46:type>=8?25:38,ink:type>=24?1:type>=8?.82:.68,locked:false};state.layers.push(l);state.selected=id;refresh();return l;}
+function add(type,pos){if(state.layers.length>=MAX){$('status').textContent='Film stack full · 8 sheets';return null;}const id=nextId++; const l={id,type,x:pos?.x??(state.layers.length%3-1)*.07,y:pos?.y??0,angle:0,size:1.28,wave:type>=24?78:type===23?86:type>=21?12:type>=14?65:0,cycles:type===21?6:type===14?7:10,phase:0,density:type>=32?64:type>=24?34:type===23?33:type===21?32:type===22?48:type===18?34:type===19?44:type===20?78:type===14?72:type>=14?46:type>=8?25:38,ink:type>=24?1:type>=8?.82:.68,locked:false};state.layers.push(l);state.selected=id;refresh();return l;}
 function refresh(){if(output)return;const stack=$('stack');stack.replaceChildren();for(const l of [...state.layers].reverse()){const row=document.createElement('div');row.className='layer';const select=document.createElement('button');select.textContent=l.id+' · '+names[l.type];select.className=l.id===state.selected?'active':'';select.onclick=e=>{if(!e.detail){state.selected=l.id;refresh()}};
  select.dataset.row=l.id;const lock=document.createElement('button');lock.textContent=l.locked?'🔒':'🔓';lock.title=l.locked?'Unlock':'Lock';lock.setAttribute('aria-label',lock.title+' '+names[l.type]);lock.onclick=()=>{l.locked=!l.locked;if(l.locked)takes.delete(l);refresh()};row.append(select,lock);stack.append(row);}
  const l=selected();for(const n of ['up','down','duplicate','remove','reset','density','ink','angle','size','wave','cycles','phase','bend','drift'])$(n).disabled=!l||l.locked;updateSliders();motionUI();$('status').textContent=state.layers.length+' / '+MAX+' FILMS · OPTICAL LIGHT TABLE';schedule();}
@@ -948,18 +984,30 @@ function init(){if(output){initProjector();return;}
  window.addEventListener('pageshow',()=>schedule());
  window.addEventListener('blur',cancelGestures);setupMotion();setupBench();
  optics();renderer=setup($('light'));channel.onmessage=e=>{if(e.data.kind==='hello')publish();};
- let solo=false;
- const bankButtons=Array.from($('banks').children).slice(0,3);
+ let solo=false,pair=true;
+ const bankButtons=Array.from($('banks').children).slice(0,4);
  function bank(n){
   bankButtons.forEach((b,i)=>b.classList.toggle('active',n===i));
-  const start=[0,14,24][n],stop=[14,24,32][n];
+  $('pair').hidden=n!==3;
+  $('pair').classList.toggle('active',pair);
+  const start=[0,14,24,32][n],stop=[14,24,32,40][n];
   $('library').style.gridTemplateColumns='repeat('+(stop-start)+',minmax(0,1fr))';
   Array.from($('library').children).forEach((b,i)=>b.hidden=i<start||i>=stop);
  }
  bankButtons.forEach((b,n)=>b.onclick=()=>bank(n));
  $('solo').onclick=()=>{solo=!solo;$('solo').classList.toggle('active',solo);$('solo').textContent=solo?'Solo • replace stack':'Add layer'};
+ $('pair').onclick=()=>{pair=!pair;$('pair').classList.toggle('active',pair);$('pair').textContent=pair?'Pair':'Single'};
  function choose(i,pos){
+  const two=i>=32&&pair;
+  if(two&&!solo&&state.layers.length>MAX-2){$('status').textContent='Pair needs two free slots';return null}
   if(solo){cancelGestures();state.layers=[];state.epoch++;nextId=1}
+  if(two){
+   const x=pos?.x??0,y=pos?.y??0;
+   add(i,{x:x-.012,y});
+   const top=add(i,{x:x+.012,y});
+   top.angle=[.095,.143,.08,.067,.13,.16,.042,.082][i-32];
+   top.size=1.31;refresh();return top;
+  }
   const film=add(i,pos);
   if(film&&solo){film.ink=1;if(!pos)film.x=film.y=0;refresh()}
   return film;
