@@ -71,7 +71,7 @@ footer #library{grid-template-columns:repeat(10,minmax(0,1fr));grid-template-row
 #optics input,#films input{min-width:0;height:clamp(32px,4.5vh,55px)}
 #optics label,#films label{font-size:15px;min-width:0}
 #optics button{min-height:40px}
-#palette{font:inherit;background:#202620;color:white;border:1px solid #818a72;border-radius:5px}
+#demo,#palette{font:inherit;background:#202620;color:white;border:1px solid #818a72;border-radius:5px}
 #target{pointer-events:auto;touch-action:none;background:#ffbb29;border:3px solid white;box-shadow:0 0 0 3px #000,0 0 20px #ffd943;z-index:14}
 #target:after{pointer-events:none}
 .p24,.p29{background:repeating-linear-gradient(74deg,#121121 0 3px,#fbe9ad 3px 6px)}
@@ -153,7 +153,7 @@ body.overhead #app{display:block;padding:0;background:#201e18}
 </style></head>
 <body>
 <div id="app">
-<header><h1>ACID LAB</h1><div id="status" role="status">OPTICAL LIGHT TABLE · 0.9</div><button id="liquid" onclick="location.href='./liquid.html'">Liquid Light</button><button id="fx">Lamp + Feedback</button><button id="link" aria-pressed="false">Move all</button><button id="bench">Overhead</button><button id="frames" class="active">Frames</button><button id="black">Blackout</button><button id="project">CRT OUT ↗</button></header>
+<header><h1>ACID LAB</h1><div id="status" role="status">OPTICAL LIGHT TABLE · 0.9.1</div><button id="liquid" onclick="location.href='./liquid.html'">Liquid Light</button><button id="fx">Lamp + Feedback</button><button id="link" aria-pressed="false">Move all</button><button id="bench">Overhead</button><button id="frames" class="active">Frames</button><button id="black">Blackout</button><button id="project">CRT OUT ↗</button></header>
 <div id="work"><main id="table" aria-label="Multitouch optical light table"><canvas id="light"></canvas><div id="glass"></div>
 <div id="leftDots" class="rail"></div><div id="rightDots" class="rail"></div><div id="gate"><b>CRT • 704 × 432</b></div><div id="target" hidden></div><div id="outlines"></div></main><div id="benchPanel"><button id="benchRec">● REC</button><button id="benchSlew">SLEW</button><button id="benchErase">ERASE</button><button id="leaveBench">EXIT</button></div>
 <aside id="optics" hidden>
@@ -180,7 +180,7 @@ body.overhead #app{display:block;padding:0;background:#201e18}
 <label>Ripples<input id="cycles" type="range" min="1" max="20"></label>
 <label>Phase<input id="phase" type="range" min="-180" max="180"></label>
 <label>Line density <input id="density" type="range" min="10" max="100" value="48"></label><label>Ink opacity <input id="ink" type="range" min="10" max="100" value="90"></label><label>Rotation <input id="angle" type="range" min="-180" max="180" value="0"></label><label>Zoom <input id="size" type="range" min="25" max="180" value="94"></label><p id="hint">Drag two different numbered grips to slide two films. Twist with two fingers inside the frame on the selected film. Move all links unlocked films.</p></section></aside></div>
-<footer><div id="banks"><button>Classic</button><button>Optical</button><button>Vintage</button><button>Moiré</button><button id="pair" hidden>Pair</button><select id="palette" aria-label="Colour family"><option>Original</option><option>Blacklight</option><option>Lagoon</option><option>Harvest</option><option>Monochrome</option></select><button id="solo">Add layer</button></div><div id="library"></div></footer></div>
+<footer><div id="banks"><button>Classic</button><button>Optical</button><button>Vintage</button><button>Moiré</button><button id="pair" hidden>Pair</button><select id="demo" hidden aria-label="Motion demos replace stack"><option value="">Demo • replace stack</option></select><select id="palette" aria-label="Colour family"><option>Original</option><option>Blacklight</option><option>Lagoon</option><option>Harvest</option><option>Monochrome</option></select><button id="solo">Add layer</button></div><div id="library"></div></footer></div>
 <div id="projection"><canvas id="out"></canvas><canvas id="oilOut" style="display:none"></canvas><div id="outputnote">Waiting for light table… Double-click for fullscreen.</div></div>
 <div id="error"></div>
 <script src="liquid-engine.js?v=9"></script><script>
@@ -988,7 +988,7 @@ function init(){if(output){initProjector();return;}
  const bankButtons=Array.from($('banks').children).slice(0,4);
  function bank(n){
   bankButtons.forEach((b,i)=>b.classList.toggle('active',n===i));
-  $('pair').hidden=n!==3;
+  $('demo').hidden=$('pair').hidden=n!==3;
   $('pair').classList.toggle('active',pair);
   const start=[0,14,24,32][n],stop=[14,24,32,40][n];
   $('library').style.gridTemplateColumns='repeat('+(stop-start)+',minmax(0,1fr))';
@@ -997,10 +997,29 @@ function init(){if(output){initProjector();return;}
  bankButtons.forEach((b,n)=>b.onclick=()=>bank(n));
  $('solo').onclick=()=>{solo=!solo;$('solo').classList.toggle('active',solo);$('solo').textContent=solo?'Solo • replace stack':'Add layer'};
  $('pair').onclick=()=>{pair=!pair;$('pair').classList.toggle('active',pair);$('pair').textContent=pair?'Pair':'Single'};
- function choose(i,pos){
-  const two=i>=32&&pair;
-  if(two&&!solo&&state.layers.length>MAX-2){$('status').textContent='Pair needs two free slots';return null}
-  if(solo){cancelGestures();state.layers=[];state.epoch++;nextId=1}
+ // The six-second sample path is editable using the regular gesture recorder.
+ for(let j=0;j<8;j++){
+  const option=document.createElement('option');
+  option.value=String(j);option.textContent='M'+(j+1)+' · '+names[32+j];
+  $('demo').append(option);
+ }
+ $('demo').onchange=e=>{
+  if(e.target.value==='')return;
+  const j=Number(e.target.value);e.target.value='';
+  const top=choose(32+j,null,true);
+  state.palette=$('palette').selectedIndex=[4,2,1,3,4,1,3,2][j];
+  const m=motionFor(top),origin=performance.now();
+  m.slew=0;
+  for(const [key,amp,harmonic] of [['x',.015,2],['y',.014,1],['angle',.071,1]]){
+   const pts=Array.from({length:136},(_,i)=>[6000*i/135,top[key]+amp*Math.sin(harmonic*2*Math.PI*i/135)]);
+   m.tracks.set(key,{pts,duration:6000,period:6000,offset:0,origin});
+  }
+  refresh();motionUI();schedule();
+ };
+ function choose(i,pos,demo=false){
+  const two=i>=32&&(pair||demo);
+  if(two&&!demo&&!solo&&state.layers.length>MAX-2){$('status').textContent='Pair needs two free slots';return null}
+  if(demo||solo){cancelGestures();state.layers=[];state.epoch++;nextId=1}
   if(two){
    const x=pos?.x??0,y=pos?.y??0;
    add(i,{x:x-.012,y});
