@@ -171,6 +171,7 @@ uniform float projector;
 uniform float bubbles;
 uniform float focus;
 uniform vec3 nearDye,farDye;
+uniform float optics,bend;
 // Cubic B-spline reconstruction in four hardware-filtered samples.
 vec4 cubic(sampler2D src,vec2 p){
  vec2 st=p/texel-.5,t=fract(st),u=1.-t;
@@ -190,6 +191,57 @@ void main(){
  float radius=length(p);
  if(radius>.491){gl_FragColor=vec4(.018,.016,.027,1.);return;}
  vec2 uv=p+.5;
+ // Trace a camera ray through the front meniscus, oil and rear dye.
+ if(optics>.5){
+  bool warm=optics<1.5,space=optics>2.5;
+  float power=bend*(space?1.55:(warm?.83:1.));
+  vec2 h=vec2(texel*.78,0.);
+  vec3 air=cubic(depthMap,uv).rgb;
+  vec2 g=vec2(texture2D(depthMap,uv+h).g-texture2D(depthMap,uv-h).g,
+              texture2D(depthMap,uv+h.yx).g-texture2D(depthMap,uv-h.yx).g)*bubbles;
+  vec3 view=normalize(vec3(p*.14,-1.));
+  vec3 N=normalize(vec3(-g*3.7,1.));
+  vec3 ray=refract(view,N,1./1.46);
+  float gap=.022+.056*glassGap;
+  vec2 atOil=uv+power*gap*(ray.xy/(-ray.z)-view.xy/(-view.z));
+  vec4 f=field(atOil);
+  vec2 d=vec2(field(atOil+h).a-field(atOil-h).a,field(atOil+h.yx).a-field(atOil-h.yx).a);
+  vec3 M=normalize(vec3(-2.8*d,1.));
+  vec3 path=refract(ray,M,1.33/1.49);
+  vec2 travel=gap*power*path.xy/max(.36,-path.z);
+  vec2 rear=atOil+travel;
+  float back=cubic(depthMap,rear).b;
+  float far=focus*smoothstep(.24,warm?.74:.56,back);
+  float near=bubbles*smoothstep(.35,.59,air.g);
+  float oilMask=smoothstep(.095,.44,f.a);
+  vec3 ink=clamp(f.rgb/max(.012,f.a),.012,1.);
+  float thickness=(.72+.49*glassGap-.25*air.r)*(.72+.48*f.a)/max(.56,-path.z);
+  vec3 trans=pow(ink,vec3(thickness));
+  vec3 lamp=warm?vec3(1.,.72,.38):(space?vec3(.5,.65,1.):vec3(.94,.99,1.));
+  vec3 base=warm?vec3(.39,.105,.025):(space?vec3(.022,.012,.095):vec3(.048,.067,.085));
+  vec3 color=mix(base,trans,oilMask);
+  // A pigmented lens displaces part of the oil. The remaining path filters its light.
+  color=mix(color,farDye*(.53+.54*color),far);
+  color=mix(color,nearDye*(.62+.54*color)*mix(vec3(1.),farDye,far*.73),near);
+  vec3 R=reflect(view,N),S=reflect(ray,M);
+  vec3 key=normalize(vec3(-.47,-.53,1.));
+  float spec=pow(max(dot(R,key),0.),warm?26.:76.)+pow(max(dot(S,key),0.),58.);
+  float lip=length(d)*exp(-86.*(f.a-.34)*(f.a-.34))+bubbles*exp(-120.*(air.g-.51)*(air.g-.51))+focus*exp(-84.*(back-.49)*(back-.49));
+  float rim=length(d)*exp(-124.*(f.a-.15)*(f.a-.15))+bubbles*exp(-105.*(air.g-.31)*(air.g-.31))+focus*.7*exp(-95.*(back-.30)*(back-.30));
+  // Approximate the projected light concentration from local ray deflection.
+  vec2 screen=rear+travel*1.8;
+  float light=.68+.52*exp(-6.*dot(screen-.46,screen-.46));
+  vec3 fringe=vec3(field(atOil+travel*.21).a,f.a,field(atOil-travel*.21).a);
+  color*=1.-.82*clamp(lip,0.,1.);
+  color+=rim*(space?1.35:.65)*(.21+mix(ink,nearDye,air.g));
+  color+=spec*vec3(1.,.94,.79)*.91;
+  color+=abs(fringe-f.a)*(space?1.6:.34);
+  color*=light*lamp;
+  if(space)color+=.26*color.brg*rim;
+  if(warm)color+=.018*fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))));
+  if(projector<.5)color=mix(color,vec3(.018),smoothstep(.47,.49,radius));
+  gl_FragColor=vec4(clamp(color,0.,1.),1.);return;
+ }
  vec2 dx=vec2(texel*1.08,0.);
  vec4 east=field(uv+dx),west=field(uv-dx),north=field(uv-dx.yx),south=field(uv+dx.yx);
  vec4 f=.48*field(uv)+.13*(east+west+north+south);
@@ -253,15 +305,16 @@ function makeRenderer(canvas,profile,fail){const isOut=!!profile;
  const shader=(type,code)=>{let s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
  const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);let a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
- const U={};for(const n of ['oilMap','depthMap','resolution','texel','glassGap','black','exposure','projector','focus','bubbles','nearDye','farDye'])U[n]=gl.getUniformLocation(p,n);
+ const U={};for(const n of ['oilMap','depthMap','resolution','texel','glassGap','black','exposure','projector','focus','bubbles','nearDye','farDye','optics','bend'])U[n]=gl.getUniformLocation(p,n);
  const textures=[gl.createTexture(),gl.createTexture()];let size=0;
  for(let i=0;i<2;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);}
  gl.uniform1i(U.oilMap,0);gl.uniform1i(U.depthMap,1);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('Graphics context lost. Reload Liquid Light.');});
  return data=>{
-  if(!data)return;const rect=canvas.getBoundingClientRect();let w,h;if(isOut){[w,h]=profile==='crt'?[704,432]:[1280,720];}else{const scale=Math.min(1,1440/Math.max(rect.width,rect.height));w=Math.max(1,Math.round(rect.width*scale));h=Math.max(1,Math.round(rect.height*scale));}
+  if(!data)return;const rect=canvas.getBoundingClientRect();let w,h;if(isOut){[w,h]=profile==='crt'?[704,432]:[1280,720];}else{const scale=Math.min(1,(data.optics?1024:1440)/Math.max(rect.width,rect.height));w=Math.max(1,Math.round(rect.width*scale));h=Math.max(1,Math.round(rect.height*scale));}
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   gl.viewport(0,0,w,h);for(let i=0;i<2;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);const src=i?data.depth:data.oil;if(size!==data.n)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,data.n,data.n,0,gl.RGBA,gl.UNSIGNED_BYTE,src);else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,data.n,data.n,gl.RGBA,gl.UNSIGNED_BYTE,src);}
+  gl.uniform1f(U.optics,data.optics||0);gl.uniform1f(U.bend,data.bend??1);
   gl.uniform3fv(U.nearDye,data.nearDye||[.03,.91,.86]);
   gl.uniform3fv(U.farDye,data.farDye||[.9,.06,.48]);
   size=data.n;gl.uniform2f(U.resolution,w,h);gl.uniform1f(U.texel,1/size);gl.uniform1f(U.glassGap,data.gap);gl.uniform1f(U.focus,data.focus??0);gl.uniform1f(U.bubbles,data.bubbles??0);gl.uniform1f(U.black,data.black?1:0);gl.uniform1f(U.exposure,1.0);gl.uniform1f(U.projector,isOut?1:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return gl;
