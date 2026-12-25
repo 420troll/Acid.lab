@@ -106,7 +106,7 @@ function tick(now){
  if(now-lastStats>500){drawFPS=Math.round(frameCount*1000/Math.max(1,now-lastStats));frameCount=0;lastStats=now;const sensed=[...contacts.values()].some(t=>t.hasPressure);$('readout').textContent=engine.n+'² · '+frameMs.toFixed(1)+' ms sim/frame · '+drawFPS+' fps UI · '+contacts.size+' touch'+(contacts.size===1?'':'es')+(contacts.size?(sensed?' · force input':' · estimated force'):'');}
  requestAnimationFrame(tick);
 }
-function outputWindow(p){if(allPopups[p]&&!allPopups[p].closed){allPopups[p].focus();return;}allPopups[p]=window.open(location.pathname+'?projection='+p,'acid-liquid-'+p,p==='crt'?'popup,width=704,height=432':'popup,width=1280,height=720');if(!allPopups[p])$('readout').textContent='Allow projector popups';}
+function outputWindow(p){if(allPopups[p]&&!allPopups[p].closed){allPopups[p].focus();return;}allPopups[p]=window.open(p==='crt'?'./index.html?output=1':location.pathname+'?projection='+p,'acid-liquid-'+p,p==='crt'?'popup,width=704,height=432':'popup,width=1280,height=720');if(!allPopups[p])$('readout').textContent='Allow projector popups';}
 function init(){
  if(isOut){document.body.classList.add('projector');renderer=makeRenderer($('out'));channel.onmessage=e=>{if(e.data.type==='frame'){lastFrame=e.data;renderer(lastFrame);$('note').style.display='none';}};window.addEventListener('resize',()=>renderer(lastFrame));$('projection').ondblclick=()=>document.documentElement.requestFullscreen?.().catch(()=>{});channel.postMessage({type:'hello'});return;}
  renderer=makeRenderer($('preview'));makeEngine(128);
@@ -118,7 +118,27 @@ function init(){
  $('pause').onclick=()=>{paused=!paused;$('pause').classList.toggle('active',paused);$('pause').textContent=paused?'Resume':'Pause';};
  $('guides').onclick=()=>{guides=!guides;$('guides').classList.toggle('active',guides);for(const t of contacts.values())t.el.style.display=guides?'block':'none';};
  $('black').onclick=()=>{blackout=!blackout;$('black').classList.toggle('active',blackout);};
- $('crt').onclick=()=>outputWindow('crt');$('hd').onclick=()=>outputWindow('720p');channel.onmessage=e=>{if(e.data.type==='hello'&&lastFrame)channel.postMessage(lastFrame);};
+ // Only the controller chooses an instrument. Projectors never request a switch.
+ const route=new BroadcastChannel('acid-lab-v04');
+ const selectLiquid=()=>route.postMessage({kind:'liquid'});
+ let seen=-Infinity;
+ route.onmessage=({data})=>{
+  if(data.kind==='hello')selectLiquid();
+  if(data.kind==='crt-ready'){
+   seen=performance.now();
+   $('crt').textContent='CRT linked';
+  }
+ };
+ window.addEventListener('pageshow',selectLiquid);
+ selectLiquid();
+ setInterval(()=>{
+  if(performance.now()-seen>3500)$('crt').textContent='CRT 704 × 432';
+  selectLiquid();
+ },1500);
+ $('crt').onclick=()=>{
+  if(performance.now()-seen<3500)selectLiquid();
+  else outputWindow('crt');
+ };$('hd').onclick=()=>outputWindow('720p');channel.onmessage=e=>{if(e.data.type==='hello'&&lastFrame)channel.postMessage(lastFrame);};
  const dish=$('dish');dish.addEventListener('pointerdown',down);dish.addEventListener('pointermove',move);for(const n of ['pointerup','pointercancel','lostpointercapture'])dish.addEventListener(n,end);
  requestAnimationFrame(tick);
 }
