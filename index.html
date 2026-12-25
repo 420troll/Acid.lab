@@ -109,11 +109,11 @@ body.overhead #app{display:block;padding:0;background:#201e18}
 .overhead header,.overhead footer,.overhead #work aside,.overhead #outlines,.overhead #target{display:none!important}
 .overhead #work,.overhead #table{display:block;position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0}
 .overhead #table{background:#241e10;isolation:isolate}
-.overhead #light{filter:sepia(.14) brightness(1.09)}
+
 .overhead #glass{position:absolute;inset:0;display:block;pointer-events:none;
- background:repeating-radial-gradient(circle at center,transparent 0 2px,#ffedb922 2.7px,#301d0838 3.4px,transparent 4.2px),
- radial-gradient(ellipse closest-side at center,#fff4be38,#ffda8719 57%,transparent 98%),
- radial-gradient(ellipse at center,transparent 36%,#2713005c 72%,#120b06ba 99%);
+ background:repeating-radial-gradient(circle at center,transparent 0 2px,#ffedb90d 2.7px,#301d0816 3.4px,transparent 5px),
+ radial-gradient(ellipse closest-side at center,#fff4be20,#ffda870d 57%,transparent 98%),
+ radial-gradient(ellipse at center,transparent 36%,#27130039 72%,#120b0690 99%);
  box-shadow:inset 0 0 0 8px #292821,inset 0 0 0 10px #9e8b63,inset 0 0 0 14px #17130e,inset 0 0 55px 18px #130c07b0}
 .overhead #glass:before,.overhead #glass:after{content:"";position:absolute;width:20%;height:7px;left:40%;top:15px;background:repeating-linear-gradient(90deg,#eed9a187 0 1px,transparent 1px 12px)}
 .overhead #glass:after{top:auto;bottom:15px}
@@ -134,12 +134,20 @@ body.overhead #app{display:block;padding:0;background:#201e18}
 #benchPanel button{font:600 13px system-ui;letter-spacing:.12em;color:#f4deb1;background:#211f19ed;border:1px solid #b9a17a;min-height:44px;padding:0 18px}
 #benchPanel #benchRec.active{background:#912d19;color:white}
 @media(max-width:1180px){header button{padding:6px;font-size:11px}header h1{font-size:16px}}
+#motionBar{grid-template-columns:repeat(3,minmax(0,1fr))}
+#motionBar #slew{grid-column:1;min-height:32px;font-size:12px}
+#motionBar #motionLabel{grid-column:2/-1;align-self:center}
+#benchPanel #benchErase{border-color:#c68b6d;color:#ffb08f}
+#benchPanel button:disabled{opacity:.52}
+#benchPanel #benchSlew{min-width:140px}
+@media(max-width:1100px){#benchPanel button{font-size:11px;padding:0 9px}}
+@media(max-height:790px){#motionBar #slew{min-height:28px;padding:3px}}
 </style></head>
 <body>
 <div id="app">
-<header><h1>ACID LAB</h1><div id="status" role="status">OPTICAL LIGHT TABLE · 0.7</div><button id="liquid" onclick="location.href='./liquid.html'">Liquid Light</button><button id="fx">Lamp + Feedback</button><button id="link" aria-pressed="false">Move all</button><button id="bench">Overhead</button><button id="frames" class="active">Frames</button><button id="black">Blackout</button><button id="project">CRT OUT ↗</button></header>
+<header><h1>ACID LAB</h1><div id="status" role="status">OPTICAL LIGHT TABLE · 0.8</div><button id="liquid" onclick="location.href='./liquid.html'">Liquid Light</button><button id="fx">Lamp + Feedback</button><button id="link" aria-pressed="false">Move all</button><button id="bench">Overhead</button><button id="frames" class="active">Frames</button><button id="black">Blackout</button><button id="project">CRT OUT ↗</button></header>
 <div id="work"><main id="table" aria-label="Multitouch optical light table"><canvas id="light"></canvas><div id="glass"></div>
-<div id="leftDots" class="rail"></div><div id="rightDots" class="rail"></div><div id="gate"><b>CRT • 704 × 432</b></div><div id="target" hidden></div><div id="outlines"></div></main><div id="benchPanel"><button id="benchRec">● REC</button><button id="leaveBench">EXIT</button></div>
+<div id="leftDots" class="rail"></div><div id="rightDots" class="rail"></div><div id="gate"><b>CRT • 704 × 432</b></div><div id="target" hidden></div><div id="outlines"></div></main><div id="benchPanel"><button id="benchRec">● REC</button><button id="benchSlew">SLEW</button><button id="benchErase">ERASE</button><button id="leaveBench">EXIT</button></div>
 <aside id="optics" hidden>
 <h2>PROJECTOR LAMP</h2>
 <label>Brightness<input id="lamp" type="range" min="0" max="100" value="70"></label>
@@ -158,7 +166,7 @@ body.overhead #app{display:block;padding:0;background:#201e18}
 <small>With feedback on, drag inside the CRT to steer. Use side grips to move films.</small>
 <button id="back">Film controls</button>
 </aside><aside id="films"><nav><button id="sheets">Layers</button><button id="edit">Shape</button><button id="presets">Looks</button></nav>
-<div id="motionBar"><button id="record" aria-pressed="false">● Record</button><button id="pauseLoop">Pause</button><button id="clearLoop">Erase loop</button><div id="motionLabel"></div></div>
+<div id="motionBar"><button id="record" aria-pressed="false">● Record</button><button id="pauseLoop">Pause</button><button id="clearLoop">Erase loop</button><button id="slew">Slew</button><div id="motionLabel"></div></div>
 <section id="lookPane"><h2>REPLACE STACK</h2><div class="tools" id="looks"><button>Contours</button><button>Zebra</button><button>Mesh</button><button>Rays</button><button>Tiles</button><button>Iris</button><button>Lava</button><button>Petals</button></div></section><section id="layerPane"><h2>DOUBLE-TAP A LAYER TO REMOVE</h2><div id="stack"></div><div class="tools"><button id="up">Raise</button><button id="down">Lower</button><button id="duplicate">Copy</button><button id="remove">Remove</button><button id="reset">Center</button><button id="clear">Clear</button></div></section><section id="shapePane"><button id="bend">Bend with touch</button><button id="drift">Wave motion off</button>
 <label>Wave depth<input id="wave" type="range" min="0" max="100"></label>
 <label>Ripples<input id="cycles" type="range" min="1" max="20"></label>
@@ -428,7 +436,7 @@ function setup(canvas){
  let lastEpoch=-1,tw=0,th=0;
  const shapes=new Float32Array(MAX*4),t=new Float32Array(MAX*4),m=new Float32Array(MAX*4);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('Graphics context lost. Reload Acid Lab to restore it.');});
- return ()=>{const rect=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,1.5,1280/Math.max(1,rect.width));const w=Math.max(1,Math.round(rect.width*ratio)),h=Math.max(1,Math.round(rect.height*ratio));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);
+ return ()=>{const rect=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,1.5,(output?1280:previewLimit(state.layers.length))/Math.max(1,rect.width));const w=Math.max(1,Math.round(rect.width*ratio)),h=Math.max(1,Math.round(rect.height*ratio));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);timing.width=w;timing.height=h;
  // Keep a complete sampler even during bypass. Never sample the active framebuffer.
  if(tw!==w||th!==h){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -448,7 +456,30 @@ function setup(canvas){
 }
 function fail(msg){$('error').style.display='block';$('error').textContent=String(msg);}
 let dirty=false,lastDraw=-Infinity,steering=false;
-function schedule(){dirty=true;if(!frame)frame=requestAnimationFrame(draw);}
+let panelDirty=true,lastMeters=-Infinity;
+function schedule(controls=true){
+ if(controls!==false)panelDirty=true;
+ dirty=true;if(!frame)frame=requestAnimationFrame(draw);
+}
+// JS dispatch timings only. This does not measure either display's scanout.
+const timing=globalThis.acidTiming={frames:0,coalesced:0,fps:0,ageMs:null};
+let startClock=0,samples=0,stamp=0;
+function tickTiming(now){
+ timing.frames++;
+ if(!startClock||now-startClock>2500){startClock=now;samples=0;timing.fps=0}
+ samples++;
+ if(now-startClock>=1000){
+  timing.fps=Math.round(samples*1000/(now-startClock));samples=0;startClock=now;
+ }
+ if(output&&stamp){
+  timing.ageMs=Math.round(Math.max(0,performance.timeOrigin+performance.now()-stamp));stamp=0;
+ }
+}
+function publish(){
+ channel.postMessage({kind:'state',state,sent:performance.timeOrigin+performance.now()});
+}
+function previewLimit(n){return n>=6?704:n>=4?864:n>=2?1024:1200}
+
 // Controller only. Keep samples out of the state broadcast to the CRT.
 const motions=new WeakMap(),takes=new Map(),sliderTouches=new Map();
 const transformKeys=['x','y','angle','size'];
@@ -516,7 +547,7 @@ function benchDown(e){
 function toggleBench(on){
  if(on===overhead)return;
  if(on)storedCrop=crop();
- cancelGestures();overhead=on;
+ cancelGestures();overhead=on;if(!on)refresh();
  document.body.classList.toggle('overhead',on);
  if(on){lastFilm.fill(null);mountDots();showDots()}
  motionUI();schedule();
@@ -530,8 +561,25 @@ function setupBench(){
  });
 }
 
+// Slew is per film. Retiming an existing bridge preserves its position.
+const slews=[0,150,450,850,1500,2500];
+function setSlew(l,value,now=performance.now()){
+ if(!l||l.locked||takes.get(l)?.size)return;
+ const m=motionFor(l),clock=m.paused??now;
+ for(const t of m.tracks.values()){
+  const pos=Math.max(0,clock-t.origin)%t.period;
+  const fraction=pos>t.duration?(pos-t.duration)/(t.period-t.duration):0;
+  t.period=t.duration+value;
+  t.origin=clock-(fraction?t.duration+fraction*value:pos);
+ }
+ m.slew=value;
+ motionUI();schedule();
+}
+function cycleSlew(){
+ const l=selected();if(l)setSlew(l,slews[(slews.indexOf(motionFor(l).slew)+1)%slews.length]);
+}
 function motionFor(l){
- if(!motions.has(l))motions.set(l,{tracks:new Map(),paused:null});
+ if(!motions.has(l))motions.set(l,{tracks:new Map(),paused:null,slew:450});
  return motions.get(l);
 }
 function bounded(key,v){
@@ -584,10 +632,7 @@ function finishKeys(layer,owner,cancel=false,now=performance.now()){
   if(cancel||layer.locked||!t.moved)continue;
   if(t.armed){
    const duration=Math.max(85,now-t.start),pts=t.points;
-   // A short return segment joins the endpoints without a hard jump.
-   const join=Math.min(145,duration*.19);
-   pts.push([duration+join,pts[0][1]]);
-   m.tracks.set(key,{pts,period:duration+join,origin:(m.paused??now)-duration,offset:0});
+   m.tracks.set(key,{pts,duration,period:duration+m.slew,origin:(m.paused??now)-duration,offset:0});
    recorded=true;
   }else{
    // Move a playing path without erasing it when record is off.
@@ -608,6 +653,13 @@ function resumeLayer(l,now){
 }
 function readLoop(key,t,now){
  const ms=Math.max(0,now-t.origin)%t.period;
+ if(ms>=t.duration){
+  const from=t.pts.at(-1)[1],to=t.pts[0][1];
+  const u=(ms-t.duration)/(t.period-t.duration);
+  const smooth=u*u*(3-2*u);
+  return bounded(key,from+shortest(key,to-from)*smooth+t.offset);
+ }
+ if(ms>=t.pts.at(-1)[0])return bounded(key,t.pts.at(-1)[1]+t.offset);
  let lo=0,hi=t.pts.length-1;
  while(hi-lo>1){
   const mid=(lo+hi)>>1;
@@ -635,6 +687,13 @@ function motionUI(){
  $('record').textContent=armed?'● Armed':'● Record';
  $('pauseLoop').textContent=m?.paused!=null?'Resume':'Pause';
  $('pauseLoop').disabled=$('clearLoop').disabled=!m?.tracks.size||l.locked||!!takes.get(l)?.size;
+ const time=m?.slew??450;
+ const label=time?time+' ms':'off';
+ $('benchErase').disabled=$('clearLoop').disabled;
+ $('benchErase').textContent=l?'ERASE · '+l.id:'ERASE';
+ $('benchSlew').disabled=$('slew').disabled=!l||l.locked||!!takes.get(l)?.size;
+ $('benchSlew').textContent='SLEW · '+label;
+ $('slew').textContent='Slew '+label;
  $('motionLabel').textContent=!l?'Select a film':status==='REC'?'Recording film '+l.id+' · lift to loop':m?.tracks.size?
   'Film '+l.id+' · '+[...new Set([...m.tracks.values()].map(t=>(t.period/1000).toFixed(2)+'s'))].join(' / '):
   (armed?'Move a film or slider, then lift':'Arm to loop gestures');
@@ -647,6 +706,7 @@ function cancelGestures(){
  pointers.clear();takes.clear();sliderTouches.clear();motionUI();schedule();
 }
 function setupMotion(){
+ $('benchSlew').onclick=$('slew').onclick=cycleSlew;
  $('record').onclick=()=>{armed=!armed;motionUI()};
  $('pauseLoop').onclick=()=>{
   const l=selected();if(!l||l.locked)return;
@@ -654,9 +714,10 @@ function setupMotion(){
   if(m.paused!==null)resumeLayer(l,now);else m.paused=now;
   motionUI();schedule();
  };
- $('clearLoop').onclick=()=>{
+ $('benchErase').onclick=$('clearLoop').onclick=()=>{
   const l=selected();if(!l||l.locked)return;
-  motions.delete(l);motionUI();schedule();
+  if(takes.get(l)?.size)return;
+  const m=motionFor(l);m.tracks.clear();m.paused=null;motionUI();schedule();
  };
 }
 function bindSlider(id,key,convert){
@@ -669,7 +730,7 @@ function bindSlider(id,key,convert){
  node.oninput=e=>{
   const l=sliderTouches.get(node)?.l??selected();
   if(!l||l.locked)return;
-  l[key]=convert(e.target.value);sampleKeys(l,node);schedule();
+  l[key]=convert(e.target.value);sampleKeys(l,node);schedule(false);
  };
  const endSlide=e=>{
   const touch=sliderTouches.get(node);if(!touch||touch.id!==e.pointerId)return;
@@ -688,19 +749,27 @@ function draw(now){
    playLayer(l,now);
    if(l.drift&&!l.locked&&!takes.get(l)?.has('phase'))l.phase=(l.phase+step+540)%360-180;
   }
-  if(motions.get(selected())?.tracks.size&&!sliderTouches.size)updateSliders();
-  if(selected()?.drift&&!sliderTouches.size)$('phase').value=selected().phase;
+  if(!overhead&&!steering&&!sliderTouches.size&&now-lastMeters>=66&&$('films').dataset.page==='edit'){
+   lastMeters=now;updateSliders();
+  }
   dirty=true;
  }
  if(dirty||now-lastDraw>=32){
-  if(!output&&dirty){layout();state.crop=crop();channel.postMessage({kind:'state',state});}
-  if(renderer)renderer();
+  if(!output&&dirty){
+   if(panelDirty){layout();state.crop=crop();panelDirty=false}
+   publish();
+  }
+  if(renderer){renderer();tickTiming(now)}
   lastDraw=now;dirty=false;
  }
  if(moving||state.loop&&!state.black&&state.amount>0)frame=requestAnimationFrame(draw);
 }
 function aim(e){
- const p=xy(e);state.cx=clamp(p.x/crop(),-CRT/2,CRT/2);state.cy=clamp(p.y/crop(),-.5,.5);schedule();
+ const p=xy(e);state.cx=clamp(p.x/crop(),-CRT/2,CRT/2);state.cy=clamp(p.y/crop(),-.5,.5);
+ const r=$('table').getBoundingClientRect(),h=viewCrop()*r.height;
+ $('target').style.left=(r.width/2+state.cx*h)+'px';
+ $('target').style.top=(r.height/2+state.cy*h)+'px';
+ schedule(false);
 }
 function optics(){
  function panel(on){
@@ -763,13 +832,13 @@ function start(e,l){
  const p=xy(e),group=linked&&!overhead?state.layers.filter(x=>!x.locked):[l];
  const pinch=[...pointers.values()].some(v=>v.group?.includes(l));
  for(const layer of group)touchKeys(layer,pinch?transformKeys:['x','y'],'sheet');
- pointers.set(e.pointerId,{id:linked&&!overhead?'all':l.id,p,group});state.selected=l.id;refresh();e.preventDefault();
+ pointers.set(e.pointerId,{id:linked&&!overhead?'all':l.id,p,group});state.selected=l.id;if(overhead){motionUI();schedule(false)}else refresh();e.preventDefault();
 }
 function move(e){const a=pointers.get(e.pointerId);if(!a)return;if(a.aim){aim(e);return;}const p=xy(e),old=a.p;
  if(a.bend){
   const l=a.bend;
   if(!l.locked){l.phase=((l.phase+720*(p.x-old.x)+180)%360+360)%360-180;l.wave=clamp(l.wave-200*(p.y-old.y),0,100);}
-  sampleKeys(l,'bend');a.p=p;updateSliders();schedule();return;
+  sampleKeys(l,'bend');a.p=p;if(!overhead&&!steering&&$('films').dataset?.page==='edit')updateSliders();schedule(false);return;
  }
  const b=[...pointers.entries()].find(([id,v])=>id!==e.pointerId&&v.id===a.id)?.[1];
  for(const l of a.group){if(l.locked||!state.layers.includes(l))continue;
@@ -777,7 +846,7 @@ function move(e){const a=pointers.get(e.pointerId);if(!a)return;if(a.aim){aim(e)
  const ox=l.x-b.p.x,oy=l.y-b.p.y;l.x=b.p.x+c*ox-s*oy;l.y=b.p.y+s*ox+c*oy;l.angle+=angle;l.size=size;}}
  else{l.x+=p.x-old.x;l.y+=p.y-old.y;}
  sampleKeys(l,'sheet');
- }a.p=p;updateSliders();schedule();e.preventDefault();}
+ }a.p=p;if(!overhead&&!steering&&$('films').dataset?.page==='edit')updateSliders();schedule(false);e.preventDefault();}
 function end(e){
  const a=pointers.get(e.pointerId);if(!a)return;
  pointers.delete(e.pointerId);
@@ -786,7 +855,7 @@ function end(e){
   if(![...pointers.values()].some(p=>p.group?.includes(l)))finishKeys(l,'sheet',cancelled);
  }
  if(a.bend&&![...pointers.values()].some(p=>p.bend===a.bend))finishKeys(a.bend,'bend',cancelled);
- motionUI();updateSliders();schedule();
+ motionUI();if(!overhead)updateSliders();schedule(!overhead);
 }
 function removeFilm(l){
  if(!l||l.locked||!state.layers.includes(l))return;
@@ -860,9 +929,15 @@ function initProjector(){
   if(active){
    active=false;$('oilOut').style.display='none';$('out').style.display='block';$('error').style.display='none';
   }
-  state=data.state;
-  $('outputnote').style.display='none';
-  schedule();
+  if(stamp)timing.coalesced++;
+  state=data.state;stamp=data.sent||0;
+  if($('outputnote').style.display!=='none')$('outputnote').style.display='none';
+  // Render promptly if a fresh frame is due. Coalesce bursts, never queue old poses.
+  const now=performance.now();
+  if(now-lastDraw>=14){
+   if(frame)cancelAnimationFrame(frame);
+   dirty=true;draw(now);
+  }else schedule(false);
  };
  const hello=()=>channel.postMessage({kind:'hello'});
  hello();window.addEventListener('pageshow',hello);
@@ -872,7 +947,7 @@ function initProjector(){
 function init(){if(output){initProjector();return;}
  window.addEventListener('pageshow',()=>schedule());
  window.addEventListener('blur',cancelGestures);setupMotion();setupBench();
- optics();renderer=setup($('light'));channel.onmessage=e=>{if(e.data.kind==='hello')channel.postMessage({kind:'state',state});};
+ optics();renderer=setup($('light'));channel.onmessage=e=>{if(e.data.kind==='hello')publish();};
  let solo=false;
  const bankButtons=Array.from($('banks').children).slice(0,3);
  function bank(n){
@@ -897,7 +972,7 @@ function init(){if(output){initProjector();return;}
  $('edit').onclick=()=>setPage('edit');
  $('presets').onclick=()=>setPage('looks');
  function setPage(page){
-  $('films').dataset.page=page;
+  $('films').dataset.page=page;if(page==='edit')updateSliders();
   for(const [id,name] of [['sheets','stack'],['edit','edit'],['presets','looks']])$(id).classList.toggle('active',name===page);
  }
  setPage('stack');
@@ -917,7 +992,7 @@ function init(){if(output){initProjector();return;}
  tapRemoval($('table'));tapRemoval($('stack'));
  $('remove').onclick=()=>removeFilm(selected());
  $('duplicate').onclick=()=>{const l=selected();if(l&&state.layers.length<MAX){const copy={...l,id:nextId++,x:l.x+.025,y:l.y+.025,locked:false};const m=motions.get(l);
- if(m?.tracks.size)motions.set(copy,{paused:m.paused,tracks:new Map([...m.tracks].map(([k,t])=>[k,{...t,offset:t.offset+(['x','y'].includes(k)?.025:0)}]))});
+ if(m?.tracks.size)motions.set(copy,{slew:m.slew,paused:m.paused,tracks:new Map([...m.tracks].map(([k,t])=>[k,{...t,offset:t.offset+(['x','y'].includes(k)?.025:0)}]))});
  state.layers.push(copy);state.selected=copy.id;refresh();}};
  for(const [id,d] of [['up',1],['down',-1]])$(id).onclick=()=>{const i=state.layers.indexOf(selected()),j=i+d;if(i>=0&&j>=0&&j<state.layers.length){[state.layers[i],state.layers[j]]=[state.layers[j],state.layers[i]];refresh();}};
  $('reset').onclick=()=>{const l=selected();if(l){
