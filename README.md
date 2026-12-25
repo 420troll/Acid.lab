@@ -1,6 +1,16 @@
-# ACID LAB 0.6 — TROLLfx
+# ACID LAB 0.7 — TROLLfx
 
 Restart the controller and the /?output=1 projector together. Both use version 6 of the shared renderer and channels. Existing labwc placement and launcher URLs still apply.
+
+## Playing and looping transparencies
+
+Tap **Record** once. Slide a film, pinch and rotate, bend it, or move a Shape slider. Lift your last finger to loop the gesture. Record stays armed until tapped again. Each changed parameter gets its own timing, including a short return to the beginning. A fresh take replaces only the parameters you moved. Record a path, then add a density sweep without losing the path. With Record off, dragging a film shifts its path.
+
+**Pause**, **Resume** and **Erase loop** operate on the selected layer. Lock protects a moving layer without stopping its recorded loops. Copy duplicates the loops with a small positional offset. Wave motion and recorded phase share one control, so enabling either replaces the other. Loops live in memory. Reloading, switching to Liquid Light or replacing the stack discards them.
+
+**Overhead** fills the controller window. The CRT keeps its crop and shows only the rendered films. Each landing on the left cycles through films 1, 3, 5, 7 by stack position. The right cycles through 2, 4, 6, 8. Locked sheets are skipped. With only one film, both halves control it. Keep dragging across the centre without changing films. Tap a dot to select directly or drag it to move its film. For a pinch, hold one finger on the sheet and place the other on its dot. To pinch from the sheet itself, use the regular view. Overhead bypasses Move all, bend and feedback steering. It also disables double-tap deletion.
+
+A lit dot marks the last choice on each side. A red ring means recording and a dashed green ring means looping. **REC** toggles the same recorder as the regular controls. **EXIT** or Escape brings the controls back without stopping playback.
 
 **Layers** selects, locks, copies and removes films. Double-tap the same numbered grip or list entry to remove an unlocked film. A drag or long hold cancels the tap sequence. Clear, Solo and Looks replace the whole stack, including locked layers. **Shape** holds transform and wave controls. **Looks** loads a starting stack. The app suppresses long-press context menus on both instruments.
 
@@ -57,11 +67,12 @@ transformed continuous films. Pointer events track touch IDs; same-sheet pinch
 transforms are anchored around the other contact. Different sheets have independent
 contact groups. BroadcastChannel transmits state to the clean projector window;
 rendering occurs independently on each canvas and runs continuously while feedback is active.
-No saved layouts or motion recording yet. Performance and physical touch behavior
+Loops and layouts are held in the active controller page only. Performance and physical touch behavior
 must be validated on hardware. High-contrast optical patterns can be uncomfortable:
 stop if they cause discomfort, and avoid rapid modulation of the blackout control.
 
 ## Development checks
+- Run `node test_motion.cjs` for the deterministic recording, playback, cross-centre and pile-selection tests.
 - `python3 test_shader.py`: passed on Mesa software EGL/GLES2 in the development environment.
 - JavaScript syntax checks passed.
 - `test.cjs`: browser smoke test covering layer operations, pointer drag, clean
