@@ -81,6 +81,13 @@ for(const [i,values] of [[0,[0,0]],[1,[88,0]],[2,[0,78]],[3,[88,78]]]){
  await page.selectOption('#treatment',String(i));
  assert.deepEqual(await page.evaluate(()=>[+$('bubbles').value,+$('focus').value]),values);
 }
+for(const i of [0,2,3,1]){
+ await page.selectOption('#lens',{index:i});
+ await output.waitForFunction(i=>{
+  const g=document.querySelector('#oilOut').getContext('webgl'),pr=g.getParameter(g.CURRENT_PROGRAM);
+  return pr&&g.getUniform(pr,g.getUniformLocation(pr,'optics'))===i;
+ },i);
+}
 await page.selectOption('#frontInk',{label:'Gold'});
 await page.selectOption('#rearInk',{label:'Violet'});
 assert.deepEqual(await page.evaluate(()=>{const f=snapshot();return [f.nearDye,f.farDye]}),[[.99,.68,.065],[.32,.055,.91]]);
