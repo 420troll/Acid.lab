@@ -59,6 +59,30 @@ function run(){
  $('record').onclick();
  start(event(7,400),b);now+=120;move(event(7,500));end(event(7));
  assert.equal(motionFor(b).tracks.get('x'),replacement);near(replacement.offset,.1);
+ // A 450ms return starts and ends with zero slope, easing through the midpoint.
+ const t0=replacement.origin+replacement.duration;
+ const v0=replacement.pts.at(-1)[1]+replacement.offset;
+ const v1=replacement.pts[0][1]+replacement.offset;
+ near(replacement.period-replacement.duration,450);
+ near(readLoop('x',replacement,t0),v0);
+ near(readLoop('x',replacement,t0+112.5),v0+(v1-v0)*.15625);
+ near(readLoop('x',replacement,t0+225),(v0+v1)/2);
+ near(readLoop('x',replacement,t0+450),v1);
+ const arc={pts:[[0,-179],[500,179]],duration:500,origin:0,period:950,offset:0};
+ near(Math.abs(readLoop('phase',arc,725)),180);
+ now=t0+225;
+ $('benchSlew').onclick();
+ near(replacement.period-replacement.duration,850);
+ near(readLoop('x',replacement,now),(v0+v1)/2);
+ $('pauseLoop').onclick();setSlew(b,1500);near(readLoop('x',replacement,now),(v0+v1)/2);
+ now+=300;$('pauseLoop').onclick();near(readLoop('x',replacement,now),(v0+v1)/2);
+ setSlew(b,0);near(replacement.period,replacement.duration);
+ near(readLoop('x',replacement,now),v1);
+ b.locked=true;$('benchErase').onclick();assert.equal(motionStatus(b),'↻');
+ b.locked=false;const layers=state.layers.length;$('benchErase').onclick();
+ assert.equal(motionStatus(b),'');assert.equal(state.layers.length,layers);
+ assert.equal(previewLimit(8),704);assert.equal(previewLimit(4),864);
+ console.log('PASS slew curve, angular wrap, retiming, pause, zero slew, protected erase and preview scaling');
  // Five alternating sheets. Successive landings on one side do not
  // advance the other side. A held finger cannot be stolen at the centre.
  const c=add(18),d2=add(22),f=add(25);
@@ -77,6 +101,17 @@ function run(){
  near(a.x,old+.95*storedCrop/viewCrop());near(b.x,other);near(crop(),.54);
  assert.equal(pickFilm(0),f);assert.equal(pickFilm(1),d2);
  end(event(30));end(event(31));
+ for(let i=5;i<8;i++)add(14+i);
+ for(const layer of state.layers){
+  layer.locked=false;
+  motionFor(layer).tracks.set('x',{...replacement});
+ }
+ let poses=0;
+ for(let i=0;i<1800;i++)for(const layer of state.layers){
+  playLayer(layer,now+i*1000/60);assert(Number.isFinite(layer.x));poses++;
+ }
+ assert.equal(poses,14400);
+ console.log('PASS 8-layer numerical playback, 1800 ticks');
  console.log('PASS independent piles, 3+2 split, direct selection, lock skip, two hands, cross-centre capture and crop');
  console.log('PASS independent sheet timing, slider overdub, lock, taps, cancel, pinch release, pause, erase, retake and offset');
 }
