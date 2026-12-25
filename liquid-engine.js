@@ -15,7 +15,7 @@ class LiquidEngine {
   this.quality=9;this.clear();
  }
  random(){this.seed=(1664525*this.seed+1013904223)>>>0;return this.seed/4294967296;}
- clear(){this.beads=[];for(const f of [this.u,this.v,this.phi,this.r,this.g,this.b,this.gap])f.fill(0);this.mass=0;this.steps=0;this.time=0;}
+ clear(){this.rest=0;this.beads=[];for(const f of [this.u,this.v,this.phi,this.r,this.g,this.b,this.gap])f.fill(0);this.mass=0;this.steps=0;this.time=0;}
  seedDish(){
   this.clear();
   const colors=[[.08,.83,.97],[.95,.20,.04],[.85,.035,.25],[.24,.88,.08],[.18,.13,.96],[.92,.65,.04]];
@@ -48,6 +48,7 @@ class LiquidEngine {
   }
  }
  impulse(x,y,radius,vx,vy,press=0,swirl=0,gapStrength=press){
+  this.rest=0;
   const n=this.n,cx=x*(n-1),cy=y*(n-1),r=Math.max(2,radius*n),r2=r*r,range=r*2;
   for(let yy=Math.max(1,Math.floor(cy-range));yy<=Math.min(n-2,Math.ceil(cy+range));yy++)for(let xx=Math.max(1,Math.floor(cx-range));xx<=Math.min(n-2,Math.ceil(cx+range));xx++){
    const i=yy*n+xx;if(!this.mask[i])continue;let dx=xx-cx,dy=yy-cy,d2=dx*dx+dy*dy;if(d2>range*range)continue;
@@ -73,12 +74,20 @@ class LiquidEngine {
  step(dt=1/45,touches=[]){
   dt=clamp(dt,.001,.035);let n=this.n,c=this.center,m=this.mask,phi=this.phi,u=this.u,v=this.v,gap=this.gap;
   this.steps++;this.time+=dt;
+  this.rest=touches.length?0:this.rest+dt;
+  // A level tray has no continuous drive. Stop resampling a settled interface.
+  if(this.rest>=1.2){
+   if(this.rest-dt<1.2){u.fill(0);v.fill(0);gap.fill(0);}
+   this.moveBeads(dt);return;
+  }
+  const settle=Math.min(1,this.rest/1.2);
   // Ink-dependent drag and a curvature-inspired interfacial force oppose excessive stretching.
   for(const i of this.active){let center=phi[i];this.lap[i]=(m[i-1]?phi[i-1]:center)+(m[i+1]?phi[i+1]:center)+(m[i-n]?phi[i-n]:center)+(m[i+n]?phi[i+n]:center)-4*center;}
   for(const i of this.active){
-   let x=i%n,y=(i/n)|0,dx=(x-c)/this.radius,dy=(y-c)/this.radius,drag=Math.exp(-dt*(.65+this.viscosity*(1+3*phi[i]))),omega=this.flow*(.85+.25*Math.sin(this.time*.19)+.6*(dx*dx+dy*dy));
-   let gx=.5*(phi[i+1]-phi[i-1]),gy=.5*(phi[i+n]-phi[i-n]),cap=this.tension*this.lap[i]*17;
-   u[i]=u[i]*drag+dt*(-omega*dy*n+cap*gx);v[i]=v[i]*drag+dt*(omega*dx*n+cap*gy);
+   const drag=Math.exp(-dt*(.65+this.viscosity*(1+3*phi[i])+12*settle));
+   const cap=this.tension*this.lap[i]*17*(1-settle);
+   u[i]=u[i]*drag+dt*cap*.5*(phi[i+1]-phi[i-1]);
+   v[i]=v[i]*drag+dt*cap*.5*(phi[i+n]-phi[i-n]);
    gap[i]*=Math.exp(-dt*2.5);
   }
   for(const touch of touches){
@@ -100,7 +109,7 @@ class LiquidEngine {
    const x=i%n,y=(i/n)|0,px=x-clamp(u[i],-n*2,n*2)*dt,py=y-clamp(v[i],-n*2,n*2)*dt;
    const f=clamp(this.sample(phi,px,py),0,1);
    // Phase separation rather than smoke-like dye diffusion. Restore some sharpness.
-   const sharp=clamp(f+dt*(5+this.tension*6)*f*(1-f)*(2*f-1),0,1);
+   const sharp=clamp(f+dt*(1-settle)*(5+this.tension*6)*f*(1-f)*(2*f-1),0,1);
    dest[0][i]=sharp;this.lap[i]=f;total+=sharp;
    for(let j=1;j<4;j++)dest[j][i]=clamp(this.sample(fs[j],px,py),0,1);
   }
@@ -114,11 +123,18 @@ class LiquidEngine {
    for(let j=1;j<=3;j++)dest[j][i]=Math.min(a,dest[j][i]*scale);
   }
   for(let j=0;j<4;j++)fs[j].set(dest[j]);
+  this.moveBeads(dt);
+ }
+ moveBeads(dt){
+  const {u,v,center:c}=this;
   for(const b of this.beads){
    const speed=dt*(b.plane===1?.94:.58);
    const x=b.x+speed*this.sample(u,b.x,b.y)-c,y=b.y+speed*this.sample(v,b.x,b.y)-c;
    const k=Math.min(1,(this.radius-b.r)/Math.max(.01,Math.hypot(x,y)));
-   b.x=c+x*k;b.y=c+y*k;
+   // Bounded tangential drift keeps both pigment planes inside the glass.
+   const turn=this.flow*dt*(b.plane===1?.54:-.33)*(1+.22*Math.sin(this.time*.6+b.r));
+   const co=Math.cos(turn),si=Math.sin(turn);
+   b.x=c+k*(x*co-y*si);b.y=c+k*(x*si+y*co);
   }
  }
  pack(oil,depth){
@@ -154,6 +170,7 @@ uniform float exposure;
 uniform float projector;
 uniform float bubbles;
 uniform float focus;
+uniform vec3 nearDye,farDye;
 // Cubic B-spline reconstruction in four hardware-filtered samples.
 vec4 cubic(sampler2D src,vec2 p){
  vec2 st=p/texel-.5,t=fract(st),u=1.-t;
@@ -205,28 +222,24 @@ void main(){
  col+=caustic*(vec3(.32,.23,.12)+dye*.54);
  col+=vec3(1.,.96,.82)*glint*edge*.95;
  col+=vec3(.12,.18,.22)*edge*pow(1.-normal.z,2.);
- // Refract the rear image through the oil and the curved air interfaces.
+ // Dye in separate depth channels, no second image of the oil.
  vec2 bd=vec2(.68*texel,0.);
  vec2 tilt=vec2(texture2D(depthMap,uv+bd).g-texture2D(depthMap,uv-bd).g,
                 texture2D(depthMap,uv+bd.yx).g-texture2D(depthMap,uv-bd.yx).g);
- vec2 rearUV=.5+mat2(.68,.37,-.37,.68)*p+vec2(.065,-.032)+.029*slope+.033*bubbles*tilt;
- vec2 blur=vec2(texel*(.5+3.6*focus),0.);
- vec4 rear=.25*(texture2D(oilMap,rearUV+blur)+texture2D(oilMap,rearUV-blur)
-               +texture2D(oilMap,rearUV+blur.yx)+texture2D(oilMap,rearUV-blur.yx));
- vec3 pigment=clamp(rear.rgb/max(.03,rear.a),0.,1.);
- vec3 haze=pigment*smoothstep(.01,.83,rear.a);
- col+=focus*(1.-.87*cover)*(1.04*haze-.55*glass);
- float soft=.095+.35*focus;
- float farBubble=smoothstep(.49-soft,.49+soft,air.b);
- float lens=smoothstep(.36,.54,air.g);
- float rim=1.-smoothstep(.01,.145,abs(air.g-.48));
+ float farMask=smoothstep(.28,.62,air.b);
+ float farLip=1.-smoothstep(.0,.16,abs(air.b-.47));
+ float lens=smoothstep(.36,.55,air.g);
+ float rim=1.-smoothstep(.01,.13,abs(air.g-.48));
  float shine=max(0.,dot(tilt,vec2(.67,.74)));
- vec3 transmitted=mix(vec3(.06,.028,.12)+haze*.84,oil*.82+.12,1.-cover);
- transmitted+=vec3(.18,.12,.07)+.22*col.brg;
- col=mix(col,.34*col+.11+.61*haze.brg,farBubble*bubbles*.8);
- col=mix(col,transmitted,lens*bubbles);
- col*=1.-bubbles*.84*rim;
- col+=bubbles*(vec3(1.,.92,.74)*shine*shine*3.3+.32*exp(-190.*(air.g-.34)*(air.g-.34))*mix(vec3(.53,.42,.27),dye,cover));
+ vec3 rear=farDye*(.76+.28*air.b)*(.99-.3*cover)+.15*col;
+ col=mix(col,rear,farMask*focus);
+ col*=1.-.6*focus*farLip;
+ col+=focus*.25*farDye*exp(-110.*(air.b-.28)*(air.b-.28));
+ vec3 frontInk=nearDye*(.65+.31*air.g)+.16*col;
+ frontInk=mix(frontInk,nearDye*farDye+.18*(nearDye+farDye),farMask*focus);
+ col=mix(col,frontInk,lens*bubbles);
+ col*=1.-bubbles*.77*rim;
+ col+=bubbles*(vec3(1.,.92,.74)*shine*shine*1.55+.35*exp(-190.*(air.g-.34)*(air.g-.34))*nearDye);
  float lamp=exp(-2.2*dot(p+vec2(.18,.14),p+vec2(.18,.14)));
  float grain=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))-.5;
  col*=vec3(1.,.985,.94)*(.78+.41*lamp-.38*radius*radius);
@@ -240,7 +253,7 @@ function makeRenderer(canvas,profile,fail){const isOut=!!profile;
  const shader=(type,code)=>{let s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
  const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);let a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
- const U={};for(const n of ['oilMap','depthMap','resolution','texel','glassGap','black','exposure','projector','focus','bubbles'])U[n]=gl.getUniformLocation(p,n);
+ const U={};for(const n of ['oilMap','depthMap','resolution','texel','glassGap','black','exposure','projector','focus','bubbles','nearDye','farDye'])U[n]=gl.getUniformLocation(p,n);
  const textures=[gl.createTexture(),gl.createTexture()];let size=0;
  for(let i=0;i<2;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);}
  gl.uniform1i(U.oilMap,0);gl.uniform1i(U.depthMap,1);
@@ -249,6 +262,8 @@ function makeRenderer(canvas,profile,fail){const isOut=!!profile;
   if(!data)return;const rect=canvas.getBoundingClientRect();let w,h;if(isOut){[w,h]=profile==='crt'?[704,432]:[1280,720];}else{const scale=Math.min(1,1440/Math.max(rect.width,rect.height));w=Math.max(1,Math.round(rect.width*scale));h=Math.max(1,Math.round(rect.height*scale));}
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   gl.viewport(0,0,w,h);for(let i=0;i<2;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);const src=i?data.depth:data.oil;if(size!==data.n)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,data.n,data.n,0,gl.RGBA,gl.UNSIGNED_BYTE,src);else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,data.n,data.n,gl.RGBA,gl.UNSIGNED_BYTE,src);}
+  gl.uniform3fv(U.nearDye,data.nearDye||[.03,.91,.86]);
+  gl.uniform3fv(U.farDye,data.farDye||[.9,.06,.48]);
   size=data.n;gl.uniform2f(U.resolution,w,h);gl.uniform1f(U.texel,1/size);gl.uniform1f(U.glassGap,data.gap);gl.uniform1f(U.focus,data.focus??0);gl.uniform1f(U.bubbles,data.bubbles??0);gl.uniform1f(U.black,data.black?1:0);gl.uniform1f(U.exposure,1.0);gl.uniform1f(U.projector,isOut?1:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return gl;
  };
 }
