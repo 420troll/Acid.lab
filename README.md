@@ -1,9 +1,9 @@
-# ACID LAB 0.4 — TROLLfx
+# ACID LAB 0.4.1 — TROLLfx
 
 
 **Lamp + Feedback** opens the transparency projector controls. The lamp starts at 70% with warm glass. Pick a gel or tap the colour well. Switch feedback on to transform and return the previous frame. Zoom above 100% expands the echoes. Twist and Colour shift work in either direction. Drag in the CRT rectangle with this panel open to place the centre. Drag a film grip with another finger. Return to Film controls to keep the effect running while moving films normally.
 
-Clear trails reseeds the feedback from the live pattern. Recenter moves the pivot back to the middle. Lamp and gel changes clear old light. Each window holds its own history, so trails can differ with frame rate. This is simulated camera feedback with no camera access. Liquid Light remains separate.
+Clear trails reseeds the feedback from the live pattern. Recenter moves the pivot back to the middle. Lamp and gel changes clear old light. Each window holds its own history, so trails can differ with frame rate. This is simulated camera feedback with no camera access. The existing Acetate projector at `/?output=1` follows Liquid Light automatically. Use one controller in the same Chromium profile and origin. Reload both windows when upgrading. **CRT linked** indicates the projector has acknowledged routing, not that the display hardware has been verified.
 The white rectangle marks the live CRT crop at 704 × 432. The tinted area outside it is working space. Every film extends indefinitely, even when zoomed or moved. Start with Lotus, Vortex, Prism and a second offset Lotus.
 
 - Drag two different numbered side grips at once to move films independently. The grips stay put. The film moves underneath.
@@ -69,7 +69,7 @@ deferred until the new engine feels right.
 
 ### SPECTRA's three displays
 - 10-inch: full Liquid Light touchscreen control surface.
-- CRT / Composite-1: click **CRT 704 × 432**. Fixed backing render of 704 × 432.
+- CRT / Composite-1: select Liquid Light on the controller. Use **CRT 704 × 432** only if the launcher has no projector window open. Fixed backing render of 704 × 432.
 - 7-inch: click **720p OUT**. Fixed backing render of 1280 × 720, scaled/letterboxed
   by the display/window as required (the display's actual native mode may differ).
 - Open both output windows if desired; they share a single simulated state, not
