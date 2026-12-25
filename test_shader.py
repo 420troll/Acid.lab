@@ -27,7 +27,7 @@ def compile(kind,source):
  return sh
 for filename, vpat, fpat in [
  ("index.html", r"const vert='(.*?)';", r"const frag=`(.*?)`;"),
- ("liquid.html", r"const vertex=`(.*?)`;", r"const fragment=`(.*?)`;")
+ ("liquid-engine.js", r"const vertex=`(.*?)`;", r"const fragment=`(.*?)`;")
 ]:
  src=(root/filename).read_text()
  vert=re.search(vpat,src,re.S).group(1)
@@ -39,3 +39,4 @@ for filename, vpat, fpat in [
  buf=C.create_string_buffer(8192);f(G,'glGetProgramInfoLog',None,U,I,P,P)(pr,8192,None,buf)
  assert ok.value,buf.value
  print('PASS: '+filename+' GLES2 shader compilation and linking, Mesa software EGL')
+
