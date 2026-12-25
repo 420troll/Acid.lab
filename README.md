@@ -1,17 +1,23 @@
-# ACID LAB 0.4.1 — TROLLfx
+# ACID LAB 0.5 — TROLLfx
 
 
-**Lamp + Feedback** opens the transparency projector controls. The lamp starts at 70% with warm glass. Pick a gel or tap the colour well. Switch feedback on to transform and return the previous frame. Zoom above 100% expands the echoes. Twist and Colour shift work in either direction. Drag in the CRT rectangle with this panel open to place the centre. Drag a film grip with another finger. Return to Film controls to keep the effect running while moving films normally.
+**Optical** and **Island** add 20 sheets to the 14 in Classic. Select Add layer to toggle Solo, which replaces the stack each time a pattern is tapped. Load Look also replaces the stack. To try a combination, select Island, use Solo to load Fern, switch back to Add layer and add Optical → Contours with low ink.
 
-Clear trails reseeds the feedback from the live pattern. Recenter moves the pivot back to the middle. Lamp and gel changes clear old light. Each window holds its own history, so trails can differ with frame rate. This is simulated camera feedback with no camera access. The existing Acetate projector at `/?output=1` follows Liquid Light automatically. Use one controller in the same Chromium profile and origin. Reload both windows when upgrading. **CRT linked** indicates the projector has acknowledged routing, not that the display hardware has been verified.
-The white rectangle marks the live CRT crop at 704 × 432. The tinted area outside it is working space. Every film extends indefinitely, even when zoomed or moved. Start with Lotus, Vortex, Prism and a second offset Lotus.
+**Bend with touch** changes phase horizontally and wave depth vertically. Turn it off for pinch, rotate and slide. Numbered grips still move individual films while bending. Ripples sets wave count or tile scale depending on the film. Wave motion advances the selected sheet's phase until turned off or locked.
+
+**Liquid Light** starts with Bloom at 96². Press to plant six droplets and move to paint a multicoloured trail. Whirl spins clockwise on one side and counterclockwise on the other. The running projector renders oil data directly on its own 704 × 432 canvas. Use one controller and one /?output=1 projector. After updating, restart both windows to load the shared renderer. Check that the CRT fps reading appears, confirm Bloom is moving on Composite-1, then return to Acetate. An Open CRT button means no recent projector acknowledgement.
+
+**Lamp + Feedback** opens the transparency projector controls. The lamp starts at 70% with neutral glass. Pick a gel or tap the colour well. Switch feedback on to transform and return the previous frame. Zoom above 100% expands the echoes. Twist and Colour shift work in either direction. Drag in the CRT rectangle with this panel open to place the centre. Drag a film grip with another finger. Return to Film controls to keep the effect running while moving films normally.
+
+Clear trails reseeds the feedback from the live pattern. Recenter moves the pivot back to the middle. Lamp and gel changes clear old light. Each window holds its own history, so trails can differ with frame rate. This is simulated camera feedback with no camera access. The existing Acetate projector at `/?output=1` follows Liquid Light automatically. Use one controller in the same Chromium profile and origin. Reload both windows when upgrading. The CRT fps readout counts successful Liquid Light draw calls in the projector window. Check the physical display separately.
+The white rectangle marks the live CRT crop at 704 × 432. The tinted area outside it is working space. Every film extends indefinitely, even when zoomed or moved. Start with Sunburst, Lace, Prism and a second offset Sunburst.
 
 - Drag two different numbered side grips at once to move films independently. The grips stay put. The film moves underneath.
 - Drag inside the frame to move the selected film. Pinch and twist there with two fingers to scale and rotate it.
 - Enable **Move all** to transform all unlocked films. Lock the ones you want to hold still. **Frames** hides the grips.
 - Liquid Light now carries pigment with oil through pressure changes, uses a dark violet background and keeps thinner oil visible.
 
-Reload both controller and projector after upgrading. Version 0.4 uses a separate transparency sync channel. Keep local Pi edits and launcher settings backed up before switching versions. Hardware touch and performance remain to be tested.
+Reload both controller and projector after upgrading. Version 0.5 uses a separate transparency sync channel. Keep local Pi edits and launcher settings backed up before switching versions. Hardware touch and performance remain to be tested.
 ## Launch
 On Raspberry Pi OS with Chromium and the existing Wayland desktop:
 ```sh
