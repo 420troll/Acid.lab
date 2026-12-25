@@ -38,7 +38,7 @@ aside>*{flex-shrink:0}
 </style></head>
 <body>
 <div id="app">
-<header><h1>ACID LAB</h1><div id="status" role="status">OPTICAL LIGHT TABLE · 0.4</div><button id="liquid" onclick="location.href='./liquid.html'">Liquid Light</button><button id="fx">Lamp + Feedback</button><button id="link" aria-pressed="false">Move all</button><button id="frames" class="active">Frames</button><button id="black">Blackout</button><button id="project">CRT OUT ↗</button></header>
+<header><h1>ACID LAB</h1><div id="status" role="status">OPTICAL LIGHT TABLE · 0.4.1</div><button id="liquid" onclick="location.href='./liquid.html'">Liquid Light</button><button id="fx">Lamp + Feedback</button><button id="link" aria-pressed="false">Move all</button><button id="frames" class="active">Frames</button><button id="black">Blackout</button><button id="project">CRT OUT ↗</button></header>
 <div id="work"><main id="table" aria-label="Multitouch optical light table"><canvas id="light"></canvas><div id="gate"><b>CRT • 704 × 432</b></div><div id="target" hidden></div><div id="outlines"></div></main>
 <aside id="optics" hidden>
 <h2>PROJECTOR LAMP</h2>
@@ -256,7 +256,39 @@ function move(e){const a=pointers.get(e.pointerId);if(!a)return;if(a.aim){aim(e)
 function end(e){pointers.delete(e.pointerId);}
 function crop(){const r=$('table').getBoundingClientRect();return Math.min(.58,.66*r.width/r.height/CRT);}
 
-function init(){if(output){document.body.classList.add('output');renderer=setup($('out'));$('projection').addEventListener('dblclick',()=>document.documentElement.requestFullscreen?.().catch(()=>{}));channel.onmessage=e=>{if(e.data.kind==='state'){state=e.data.state;$('outputnote').style.display='none';schedule();}};channel.postMessage({kind:'hello'});window.addEventListener('resize',schedule);schedule();return;}
+// Keep the compositor's fullscreen window alive while changing instruments.
+function initProjector(){
+ document.body.classList.add('output');
+ renderer=setup($('out'));
+ let liquid=null;
+ $('projection').addEventListener('dblclick',()=>document.documentElement.requestFullscreen?.().catch(()=>{}));
+ channel.onmessage=({data})=>{
+  if(data.kind==='liquid'){
+   channel.postMessage({kind:'crt-ready'});
+   if(liquid)return;
+   state.loop=false;
+   if(frame)cancelAnimationFrame(frame);
+   frame=0;
+   liquid=document.createElement('iframe');
+   liquid.title='Liquid Light CRT';
+   liquid.src='./liquid.html?projection=crt';
+   liquid.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:black;pointer-events:none';
+   $('projection').append(liquid);
+   $('outputnote').style.display='none';
+  }else if(data.kind==='state'){
+   liquid?.remove();liquid=null;
+   state=data.state;
+   $('outputnote').style.display='none';
+   schedule();
+  }
+ };
+ const hello=()=>channel.postMessage({kind:'hello'});
+ hello();window.addEventListener('pageshow',hello);
+ window.addEventListener('resize',()=>{if(!liquid)schedule()});
+ schedule();
+}
+function init(){if(output){initProjector();return;}
+ window.addEventListener('pageshow',()=>schedule());
  optics();renderer=setup($('light'));channel.onmessage=e=>{if(e.data.kind==='hello')channel.postMessage({kind:'state',state});};
  for(let i=0;i<names.length;i++){const b=document.createElement('button');b.className='pattern';b.innerHTML='<span class="swatch p'+i+'"></span>'+names[i];let startPos=null,added=null;b.onpointerdown=e=>{startPos={x:e.clientX,y:e.clientY};added=null;b.setPointerCapture(e.pointerId);};b.onpointermove=e=>{if(!startPos)return;if(!added&&Math.hypot(e.clientX-startPos.x,e.clientY-startPos.y)>12){const r=$('table').getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){added=add(i,xy(e));if(added)start(e,added);}}if(added)move(e);};b.onpointerup=e=>{if(!added&&startPos&&Math.hypot(e.clientX-startPos.x,e.clientY-startPos.y)<12)add(i);end(e);startPos=null;added=null;};b.onpointercancel=e=>{end(e);startPos=null;added=null;};b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();add(i);}};$('library').append(b);}
  $('table').addEventListener('pointerdown',e=>{const id=Number(e.target.dataset.sheet);
