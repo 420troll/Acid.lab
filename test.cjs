@@ -77,6 +77,10 @@ await oil.waitFor({state:'visible'});
 await page.waitForFunction(()=>/fps/.test(document.querySelector('#crt').textContent));
 assert.equal(await oil.evaluate(c=>c.width+'x'+c.height),'704x432');
 assert.ok(await menuBlocked('#preview'));
+for(const [i,values] of [[0,[0,0]],[1,[88,0]],[2,[0,78]],[3,[88,78]]]){
+ await page.selectOption('#treatment',String(i));
+ assert.deepEqual(await page.evaluate(()=>[+$('bubbles').value,+$('focus').value]),values);
+}
 await page.locator('#dish').tap();
 await page.waitForTimeout(250);
 assert.notDeepEqual(await pixels(output,'#oilOut'),[0,0,0,255]);
@@ -110,6 +114,10 @@ await page.locator('#solo').tap();
 await page.locator('#pair').tap();
 for(let i=0;i<4;i++)await page.locator('.pattern:visible').first().tap();
 assert.equal(await page.locator('.layer').count(),7,'a pair needs two free slots');
+for(let i=0;i<8;i++){
+ await page.selectOption('#demo',String(i));
+ assert.deepEqual(await page.evaluate(()=>[state.layers.length,selected().type,state.palette,motionFor(selected()).tracks.size,motionFor(selected()).tracks.get('x').period]),[2,32+i,[4,2,1,3,4,1,3,2][i],3,6000]);
+}
 assert.equal(output.url(),crtURL);
 assert.deepEqual(errors,[]);console.log('PASS: shader compilation, film stack, pointer drag, projector synchronization and blackout.');
 }finally{await browser.close();}
