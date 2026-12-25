@@ -81,6 +81,9 @@ for(const [i,values] of [[0,[0,0]],[1,[88,0]],[2,[0,78]],[3,[88,78]]]){
  await page.selectOption('#treatment',String(i));
  assert.deepEqual(await page.evaluate(()=>[+$('bubbles').value,+$('focus').value]),values);
 }
+await page.selectOption('#frontInk',{label:'Gold'});
+await page.selectOption('#rearInk',{label:'Violet'});
+assert.deepEqual(await page.evaluate(()=>{const f=snapshot();return [f.nearDye,f.farDye]}),[[.99,.68,.065],[.32,.055,.91]]);
 await page.locator('#dish').tap();
 await page.waitForTimeout(250);
 assert.notDeepEqual(await pixels(output,'#oilOut'),[0,0,0,255]);
