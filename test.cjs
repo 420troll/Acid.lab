@@ -30,6 +30,17 @@ await page.locator('#clear').click();assert.equal(await page.locator('.layer').c
 await page.locator('.pattern:visible').nth(0).tap();await page.waitForTimeout(100);
 const tab=page.locator('.tab');const a=await tab.boundingBox();await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();await page.mouse.move(a.x+a.width/2+55,a.y+a.height/2+25);await page.mouse.up();await page.waitForTimeout(100);assert.ok(await page.evaluate(()=>state.layers[0].x>0));
 await page.locator('.pattern:visible').nth(0).tap();await page.waitForTimeout(100);
+const menuBlocked=async id=>page.locator(id).evaluate(c=>!c.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true})));
+assert.ok(await menuBlocked('#light'));
+await page.locator('.tab').first().dblclick();
+assert.equal(await page.locator('.layer').count(),1);
+await page.locator('.layer button').first().dblclick();
+assert.equal(await page.locator('.layer').count(),0);
+for(const tabID of ['edit','presets','sheets','fx']){
+ await page.locator('#'+tabID).click();
+ assert.ok(await page.locator('aside:visible').evaluate(c=>c.scrollHeight<=c.clientHeight+1),tabID);
+}
+await page.locator('#back').click();
 await page.screenshot({path:'/tmp/acid-lab-test.png'});
 const crtURL=output.url();
 output.on('pageerror',e=>errors.push(e.message));
@@ -38,6 +49,7 @@ const oil=output.locator('#oilOut');
 await oil.waitFor({state:'visible'});
 await page.waitForFunction(()=>/fps/.test(document.querySelector('#crt').textContent));
 assert.equal(await oil.evaluate(c=>c.width+'x'+c.height),'704x432');
+assert.ok(await menuBlocked('#preview'));
 await page.locator('#dish').tap();
 await page.waitForTimeout(250);
 assert.notDeepEqual(await pixels(output,'#oilOut'),[0,0,0,255]);
