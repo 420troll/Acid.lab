@@ -1,4 +1,18 @@
-# ACID LAB 0.9 — TROLLfx
+# ACID LAB 0.9.1 — TROLLfx
+
+## Codex handoff for SPECTRA
+
+1. Fetch `chatgpt/acid-lab-v03` from `420troll/Acid.lab`. Verify the requested commit, compare with the running copy on SPECTRA and preserve any Pi-only changes. Back up the running files before updating. This is a static web app with no Pi build step.
+2. Update the app served from `/home/troll/Acid.lab`. Preserve the dedicated Chromium profile, labwc rules, touch mappings and launcher. Restart only ACID LAB via `/home/troll/.local/bin/acid-lab-launch` in troll's desktop session. Reloading clears in-memory loops. Leave unrelated Chromium sessions and HDMI-A-1 alone.
+3. Verify the controller on HDMI-A-2 and the clean 704 × 432 program on Composite-1, with accelerated rendering. Check Liquid Light L1–L4 while stirring, blackout, and return to Acetate. Check that the existing projector follows without opening extra windows.
+4. Check M1, M2, M6 and M8 under Moiré. Test pause, erase and re-record. Check two, four and eight moving layers using the timing procedure below. Report controller and projector rates, message age and any stalls. Close any temporary debugging listener.
+5. Leave M1 Ripple Disc running on a fresh Moiré stack with the controller ready to play. Report the installed commit and any unverified hardware checks.
+
+## Recall the preview settings
+
+**Moiré → Demo • replace stack** loads M1–M8. This replaces all films and their recordings. Each pair uses the preview palette and a six-second slide and rotation on the upper film. The path closes on itself with slew off. Pause, erase or overdub it like a hand-recorded loop. Lamp and feedback remain under live control. Use the startup lamp and feedback settings for the preview look.
+
+**Liquid Light** has L1 Plain, L2 Bubbles, L3 Focus and L4 Both. Switching changes only Bubbles and Focus split. The selected dye, simulation and motion continue. The preview's finger gestures are not replayed. Moving either slider away from a preset shows Custom.
 
 Restart the controller and the /?output=1 projector together. Both use renderer revision 9 and the existing v6 channels. Existing labwc placement and launcher URLs still apply.
 
