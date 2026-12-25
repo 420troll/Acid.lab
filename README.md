@@ -1,9 +1,13 @@
-# ACID LAB 0.1 — TROLLfx
+# ACID LAB 0.3 — TROLLfx
 
-A virtual overhead projector for live optical interference. Original procedural
-transparency patterns, multiplicative light transmission and direct multitouch
-manipulation with dedicated clean output. No external assets or network requests.
+The white rectangle marks the live CRT crop at 704 × 432. The tinted area outside it is working space. Every film extends indefinitely, even when zoomed or moved. Start with Lotus, Vortex, Prism and a second offset Lotus.
 
+- Drag two different numbered side grips at once to move films independently. The grips stay put. The film moves underneath.
+- Drag inside the frame to move the selected film. Pinch and twist there with two fingers to scale and rotate it.
+- Enable **Move all** to transform all unlocked films. Lock the ones you want to hold still. **Frames** hides the grips.
+- Liquid Light now carries pigment with oil through pressure changes, uses a dark violet background and keeps thinner oil visible.
+
+Reload both controller and projector after upgrading. Version 0.3 uses a separate transparency sync channel. Keep local Pi edits and launcher settings backed up before switching versions. Hardware touch and performance remain to be tested.
 ## Launch
 On Raspberry Pi OS with Chromium and the existing Wayland desktop:
 ```sh
@@ -14,16 +18,6 @@ Open http://127.0.0.1:8765/ in Chromium on the big touchscreen. Click CRT OUT,
 move the resulting window to the composite CRT and double-click it to enter
 fullscreen. Press Esc to leave fullscreen. Both windows must share the same browser
 profile and origin. No remote service, account or build is needed.
-
-## Play
-- Tap a film tile or drag it onto the light table. Eight sheets maximum.
-- Move a sheet with a finger, or use two fingers on the same sheet to rotate and scale.
-- Each finger retains its assigned sheet until lifted. Grab distinct numbered tabs
-  for simultaneous independent manipulation; lock sheets to reach underlying films.
-- Select a numbered sheet in the stack to tune its density, opacity, rotation or size.
-- Raise/lower, copy, remove, center or clear. Frames only affect the controller.
-- The CRT output has no controls or sheet outlines; blackout affects both windows.
-- Open two nearly aligned Lines or Rings sheets and slowly rotate/slide one.
 
 ## Pi / Codex handoff
 - Target: SPECTRA Raspberry Pi 5, labwc Wayland, existing 10-inch touchscreen and
@@ -44,7 +38,7 @@ profile and origin. No remote service, account or build is needed.
 
 ## Implementation
 WebGL 1 fragment shader with derivative-based antialiasing and eight independently
-transformed finite square films. Pointer events track touch IDs; same-sheet pinch
+transformed continuous films. Pointer events track touch IDs; same-sheet pinch
 transforms are anchored around the other contact. Different sheets have independent
 contact groups. BroadcastChannel transmits state to the clean projector window;
 rendering occurs independently on each canvas and only on state/size changes.
@@ -65,7 +59,7 @@ stop if they cause discomfort, and avoid rapid modulation of the blackout contro
 ## v0.2 — Liquid Light instrument (experimental)
 Open **Liquid Light** from the acetate controller header or directly visit
 `http://127.0.0.1:8765/liquid.html`. This is a separate software-only instrument;
-existing acetate controls and projection remain untouched apart from the navigation
+acetate and liquid projection are separate. Use the navigation
 button. Camera input and mixing the liquid/acetate instruments are intentionally
 deferred until the new engine feels right.
 
@@ -123,3 +117,4 @@ GLES2 software context; JavaScript syntax checks pass. Actual Chromium browser
 execution, physical multitouch, frame pacing and performance of both projectors
 on SPECTRA are still unverified. Start at 96 or 128 physics resolution; benchmark
 before enabling 192 or 256. Avoid installing camera hardware yet.
+
