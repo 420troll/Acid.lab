@@ -1,5 +1,9 @@
-# ACID LAB 0.3 — TROLLfx
+# ACID LAB 0.4 — TROLLfx
 
+
+**Lamp + Feedback** opens the transparency projector controls. The lamp starts at 70% with warm glass. Pick a gel or tap the colour well. Switch feedback on to transform and return the previous frame. Zoom above 100% expands the echoes. Twist and Colour shift work in either direction. Drag in the CRT rectangle with this panel open to place the centre. Drag a film grip with another finger. Return to Film controls to keep the effect running while moving films normally.
+
+Clear trails reseeds the feedback from the live pattern. Recenter moves the pivot back to the middle. Lamp and gel changes clear old light. Each window holds its own history, so trails can differ with frame rate. This is simulated camera feedback with no camera access. Liquid Light remains separate.
 The white rectangle marks the live CRT crop at 704 × 432. The tinted area outside it is working space. Every film extends indefinitely, even when zoomed or moved. Start with Lotus, Vortex, Prism and a second offset Lotus.
 
 - Drag two different numbered side grips at once to move films independently. The grips stay put. The film moves underneath.
@@ -7,7 +11,7 @@ The white rectangle marks the live CRT crop at 704 × 432. The tinted area outsi
 - Enable **Move all** to transform all unlocked films. Lock the ones you want to hold still. **Frames** hides the grips.
 - Liquid Light now carries pigment with oil through pressure changes, uses a dark violet background and keeps thinner oil visible.
 
-Reload both controller and projector after upgrading. Version 0.3 uses a separate transparency sync channel. Keep local Pi edits and launcher settings backed up before switching versions. Hardware touch and performance remain to be tested.
+Reload both controller and projector after upgrading. Version 0.4 uses a separate transparency sync channel. Keep local Pi edits and launcher settings backed up before switching versions. Hardware touch and performance remain to be tested.
 ## Launch
 On Raspberry Pi OS with Chromium and the existing Wayland desktop:
 ```sh
@@ -41,7 +45,7 @@ WebGL 1 fragment shader with derivative-based antialiasing and eight independent
 transformed continuous films. Pointer events track touch IDs; same-sheet pinch
 transforms are anchored around the other contact. Different sheets have independent
 contact groups. BroadcastChannel transmits state to the clean projector window;
-rendering occurs independently on each canvas and only on state/size changes.
+rendering occurs independently on each canvas and runs continuously while feedback is active.
 No saved layouts or motion recording yet. Performance and physical touch behavior
 must be validated on hardware. High-contrast optical patterns can be uncomfortable:
 stop if they cause discomfort, and avoid rapid modulation of the blackout control.
