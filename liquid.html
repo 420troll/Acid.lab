@@ -6,30 +6,42 @@
 #dish canvas{position:absolute;inset:0}#dish{min-height:0;min-width:0}
 #layout{grid-template-rows:minmax(0,1fr)}
 #modes button{min-height:48px}aside>*{flex-shrink:0}aside input{height:32px}
+#projection canvas{object-fit:fill}
+#cropGuide{pointer-events:none;position:absolute;border:1px solid #fff9;box-shadow:0 0 0 200vmax #08071655;left:50%;top:50%;transform:translate(-50%,-50%)}
+#cropGuide:after{content:'CRT';position:absolute;top:4px;left:6px;color:white;font-size:11px;text-shadow:1px 1px 3px black}
+@media(min-width:980px) and (max-height:940px){#layout{grid-template-columns:minmax(0,1fr) 304px}aside{display:grid;grid-template-columns:1fr 1fr;gap:5px;align-content:center}aside h2,#modes,aside .tools{grid-column:1/-1}#modes{grid-template-columns:repeat(3,1fr)}aside label{min-width:0}aside select{width:100%}aside input{height:26px}}
+#app,#projection{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas,.tab,.pattern,button,input[type=range]{-webkit-user-drag:none}
 </style></head><body>
 <div id="app"><header><h1>ACID LAB / LIQUID</h1><a href="./index.html">ACETATE ↗</a><span class="space"></span><button id="crt">CRT 704 × 432</button><button id="hd">720p OUT</button><button id="black">Blackout</button></header>
-<main id="layout"><section id="dish" aria-label="Liquid light performance surface"><canvas id="preview"></canvas><div id="contacts"></div><div id="readout" role="status">Liquid engine</div></section>
+<main id="layout"><section id="dish" aria-label="Liquid light performance surface"><canvas id="preview"></canvas><div id="cropGuide"></div><div id="contacts"></div><div id="readout" role="status">Liquid engine</div></section>
 <aside><h2>TOUCH TOOL</h2><div id="modes"><button data-mode="bloom" class="active">Bloom</button><button data-mode="spin">Whirl</button><button data-mode="press">Squish</button><button data-mode="stir">Stir</button><button data-mode="drop">Dye</button><button data-mode="blow">Blow</button></div>
-<label>Pressure <input id="strength" type="range" min="0" max="100" value="65"></label><label>Glass gap <input id="gap" type="range" min="0" max="100" value="48"></label><label>Viscosity <input id="viscosity" type="range" min="0" max="100" value="42"></label><label>Surface tension <input id="tension" type="range" min="0" max="100" value="65"></label><label>Slow rotation <input id="flow" type="range" min="-100" max="100" value="12"></label><label>Fluid grid <select id="quality"><option value="96" selected>96 × 96 / Fast</option><option value="128">128 × 128 / Normal</option><option value="192">192 × 192 / Detail</option><option value="256">256 × 256 / High</option></select></label><div class="tools"><button id="seed">Re-form</button><button id="clear">Drain</button></div><div class="tools"><button id="pause">Pause</button><button id="guides" class="active">Guides</button></div></aside></main>
+<label>Pressure <input id="strength" type="range" min="0" max="100" value="65"></label><label>Glass gap <input id="gap" type="range" min="0" max="100" value="48"></label><label>Viscosity <input id="viscosity" type="range" min="0" max="100" value="42"></label><label>Surface tension <input id="tension" type="range" min="0" max="100" value="65"></label><label>Slow rotation <input id="flow" type="range" min="-100" max="100" value="12"></label><label>Fluid grid <select id="quality"><option value="96">96 × 96 / Fast</option><option value="128">128 × 128 / Normal</option><option value="160" selected>160 × 160 / Fine</option><option value="192">192 × 192 / Detail</option><option value="256">256 × 256 / High</option></select></label><div class="tools"><button id="seed">Re-form</button><button id="clear">Drain</button></div><div class="tools"><button id="pause">Pause</button><button id="guides" class="active">Guides</button></div></aside></main>
 <footer><div><h2>OIL DYES</h2><p>Choose dye, tap or drag to add</p></div><div id="colors"></div></footer></div>
 <div id="projection"><canvas id="out"></canvas><p id="note">Waiting for Liquid Light… Double-click for fullscreen.</p></div><div id="error"></div>
-<script src="liquid-engine.js?v=5"></script><script>
+<script src="liquid-engine.js?v=6"></script><script>
 'use strict';
+// Keep a held contact on the instrument. Leave browser controls alone.
+for(const name of ['contextmenu','dragstart','selectstart']){
+ document.addEventListener(name,e=>{
+  if(e.target.closest?.('#app,#projection'))e.preventDefault();
+ },{capture:true,passive:false});
+}
 const $=id=>document.getElementById(id);const params=new URLSearchParams(location.search),profile=params.get('projection'),isOut=profile==='crt'||profile==='720p';
-const channel=new BroadcastChannel('acid-lab-liquid-v5');
+const channel=new BroadcastChannel('acid-lab-liquid-v6');
 const shades=[['Gold',[.99,.68,.065]],['Scarlet',[.93,.05,.045]],['Magenta',[.90,.06,.48]],['Violet',[.32,.055,.91]],['Azure',[.035,.48,.98]],['Cyan',[.03,.91,.86]],['Green',[.10,.79,.20]],['Amber',[.98,.32,.035]]];
 let mode='bloom',dye=0,blackout=false,paused=false,guides=true,engine=null,renderer,oil,depth,lastFrame=null,contacts=new Map(),allPopups={}, frameMs=0,lastTick=0,acc=0,lastSend=0,lastPreview=0,lastStats=0,frameCount=0,drawFPS=0;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function fail(e){$('error').style.display='block';$('error').textContent=String(e);}
 function makeEngine(n){engine=new LiquidEngine(n);engine.seedDish();oil=new Uint8Array(n*n*4);depth=new Uint8Array(n*n*4);values();acc=0;}
 function values(){engine.strength=.3+(+$('strength').value)/65;engine.viscosity=(+$('viscosity').value)/45;engine.tension=(+$('tension').value)/100;engine.flow=(+$('flow').value)/100*.16;engine.quality=engine.n>192?8:10;}
-function point(e){const r=$('preview').getBoundingClientRect(),diam=r.height;return{x:.5+(e.clientX-r.left-r.width/2)/diam,y:.5+(e.clientY-r.top-r.height/2)/diam};}
+function point(e){const r=$('preview').getBoundingClientRect(),diam=Math.min(r.width,r.height);return{x:.5+(e.clientX-r.left-r.width/2)/diam,y:.5+(e.clientY-r.top-r.height/2)/diam};}
 function normalizedPressure(e,t){const raw=e.pressure;if(e.pointerType==='pen'||(raw>0&&raw!==.5)){t.hasPressure=true;return clamp(raw,.05,1);}
  if(t.hasPressure&&raw>0)return raw;
  // Capacitive devices often report constant .5; wider contact and dwell are proxies, not force sensing.
  const width=Math.max(e.width||1,e.height||1);return clamp(.32+Math.min(.30,Math.max(0,width-8)/60),.32,.7);
 }
-function marker(t,e){if(!t.el){t.el=document.createElement('div');t.el.className='contact';$('contacts').append(t.el);}const r=$('dish').getBoundingClientRect(),d=t.radius*r.height*1.9;t.el.style.width=t.el.style.height=d+'px';t.el.style.left=e.clientX-r.left+'px';t.el.style.top=e.clientY-r.top+'px';t.el.style.display=guides?'block':'none';}
+function marker(t,e){if(!t.el){t.el=document.createElement('div');t.el.className='contact';$('contacts').append(t.el);}const r=$('dish').getBoundingClientRect(),d=t.radius*Math.min(r.width,r.height)*1.9;t.el.style.width=t.el.style.height=d+'px';t.el.style.left=e.clientX-r.left+'px';t.el.style.top=e.clientY-r.top+'px';t.el.style.display=guides?'block':'none';}
 function down(e){const p=point(e);if(Math.hypot(p.x-.5,p.y-.5)>.49)return;e.preventDefault();$('dish').setPointerCapture(e.pointerId);const t={...p,mode,radius:mode==='blow'?.07:.105,pressure:.4,hasPressure:false,vx:0,vy:0,swirl:0,start:performance.now(),updated:performance.now(),lastDrop:performance.now(),dropColor:shades[dye][1]};t.pressure=normalizedPressure(e,t);contacts.set(e.pointerId,t);marker(t,e);
  if(mode==='bloom'){
   const hue=(dye+contacts.size-1)%shades.length;
@@ -65,14 +77,19 @@ function tick(now){
 function outputWindow(p){if(allPopups[p]&&!allPopups[p].closed){allPopups[p].focus();return;}allPopups[p]=window.open(p==='crt'?'./index.html?output=1':location.pathname+'?projection='+p,'acid-liquid-'+p,p==='crt'?'popup,width=704,height=432':'popup,width=1280,height=720');if(!allPopups[p])$('readout').textContent='Allow projector popups';}
 function init(){
  if(isOut){document.body.classList.add('projector');renderer=makeRenderer($('out'),profile,fail);channel.onmessage=e=>{if(e.data.type==='frame'){lastFrame=e.data;renderer(lastFrame);$('note').style.display='none';}};window.addEventListener('resize',()=>renderer(lastFrame));$('projection').ondblclick=()=>document.documentElement.requestFullscreen?.().catch(()=>{});channel.postMessage({type:'hello'});return;}
- renderer=makeRenderer($('preview'),null,fail);makeEngine(96);
+ renderer=makeRenderer($('preview'),null,fail);makeEngine(160);
+ new ResizeObserver(()=>{
+  const r=$('preview').getBoundingClientRect();
+  const scale=.895*Math.min(r.width,r.height)/Math.hypot(704,432);
+  $('cropGuide').style.width=704*scale+'px';$('cropGuide').style.height=432*scale+'px';
+ }).observe($('preview'));
  for(let j=0;j<shades.length;j++){const [name,c]=shades[j],button=document.createElement('button');button.className='dye'+(j===0?' active':'');button.title=name;button.setAttribute('aria-label',name+' dye');const sw=document.createElement('span');sw.style.background='rgb('+c.map(x=>Math.round(x*255)).join(',')+')';button.append(sw);button.onclick=()=>{dye=j;for(const b of $('colors').children)b.classList.toggle('active',b===button);setMode('drop');};$('colors').append(button);}
  for(const b of $('modes').children)b.onclick=()=>setMode(b.dataset.mode);
  for(const id of ['strength','gap','viscosity','tension','flow'])$(id).oninput=values;
  $('quality').onchange=()=>{for(const t of contacts.values())t.el?.remove();contacts.clear();makeEngine(+$('quality').value);};
  $('seed').onclick=()=>engine.seedDish();$('clear').onclick=()=>engine.clear();
  $('pause').onclick=()=>{paused=!paused;$('pause').classList.toggle('active',paused);$('pause').textContent=paused?'Resume':'Pause';};
- $('guides').onclick=()=>{guides=!guides;$('guides').classList.toggle('active',guides);for(const t of contacts.values())t.el.style.display=guides?'block':'none';};
+ $('guides').onclick=()=>{guides=!guides;$('cropGuide').hidden=!guides;$('guides').classList.toggle('active',guides);for(const t of contacts.values())t.el.style.display=guides?'block':'none';};
  $('black').onclick=()=>{blackout=!blackout;$('black').classList.toggle('active',blackout);};
  let seen=-Infinity;
  $('crt').textContent='Waiting for CRT';
