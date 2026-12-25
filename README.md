@@ -1,10 +1,16 @@
-# ACID LAB 0.10 — TROLLfx
+# ACID LAB 0.11 — TROLLfx
+
+## Optical modes
+
+Open Liquid Light. The top menu selects Classic (0.10), 1967 (warm lamp, default), Microscope (neutral lamp, narrow highlights) or Cosmic (strong dispersion). The L1–L4 selector controls which inks are visible. Start at L4, then try refraction at 0, 85 and 150 while a bubble crosses an oil edge. Glass gap also changes how far the refracted ray travels. Refraction has no effect in Classic.
+
+The hybrid shader follows one viewing ray through sampled bubble and oil normals to the rear ink. It approximates edge lighting and colour dispersion. It does not compute full path tracing or photon caustics. Physical movement is unchanged. Preview width is capped at 1024 pixels in the new modes. The CRT remains 704 × 432.
 
 ## Codex handoff for SPECTRA
 
 1. Fetch `chatgpt/acid-lab-v03` from `420troll/Acid.lab`. Verify the requested commit, compare with the running copy on SPECTRA and preserve any Pi-only changes. Back up the running files before updating. This is a static web app with no Pi build step.
 2. Update the app served from `/home/troll/Acid.lab`. Preserve the dedicated Chromium profile, labwc rules, touch mappings and launcher. Restart only ACID LAB via `/home/troll/.local/bin/acid-lab-launch` in troll's desktop session. Reloading clears in-memory loops. Leave unrelated Chromium sessions and HDMI-A-1 alone.
-3. Verify the controller on HDMI-A-2 and the clean 704 × 432 program on Composite-1, with accelerated rendering. Check Liquid Light L1–L4 while stirring, blackout, and return to Acetate. Check that the existing projector follows without opening extra windows.
+3. Verify the controller on HDMI-A-2 and the clean 704 × 432 program on Composite-1, with accelerated rendering. Check Classic, 1967, Microscope and Cosmic on both screens. Record CRT FPS for each. Check Liquid Light L1–L4 while stirring, blackout, and return to Acetate. Check that the existing projector follows without opening extra windows.
 4. Check M1, M2, M6 and M8 under Moiré. Test pause, erase and re-record. Check two, four and eight moving layers using the timing procedure below. Report controller and projector rates, message age and any stalls. Close any temporary debugging listener.
 5. Leave Liquid Light running in L4 Both with Cyan in front, Magenta behind and Bubble drift at 12 with the controller ready to play. Report the installed commit and any unverified hardware checks.
 
@@ -14,7 +20,7 @@
 
 **Liquid Light** has L1 Plain, L2 Front, L3 Rear and L4 Both. Switching changes only the two ink amounts. The selected dye, simulation and motion continue. The preview's finger gestures are not replayed. Moving either slider away from a preset shows Custom.
 
-Restart the controller and the /?output=1 projector together. Both use renderer revision 10 and the existing v6 channels. Existing labwc placement and launcher URLs still apply.
+Restart the controller and the /?output=1 projector together. Both use renderer revision 11 and the existing v6 channels. Existing labwc placement and launcher URLs still apply.
 
 ## Moiré and Liquid Light
 
