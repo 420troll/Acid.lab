@@ -34,20 +34,22 @@ void main(){
  if(radius>.491){gl_FragColor=vec4(0.025,0.025,0.018,1.);return;}
  vec2 uv=p+.5;vec4 f=field(uv);
  float a=f.a;
- float oil=smoothstep(.38,.62,a);
+ float oil=smoothstep(.025,.44,a);
  float left=field(uv-vec2(texel,0.)).a,right=field(uv+vec2(texel,0.)).a;
  float up=field(uv-vec2(0.,texel)).a,down=field(uv+vec2(0.,texel)).a;
  vec2 slope=vec2(right-left,down-up);
  float border=clamp(length(slope)*2.2,0.,1.);
  float xy=clamp(dot(slope,vec2(-.62,.85))*2.4,-1.,1.);
  float depression=texture2D(depthMap,uv).r;
- float pigmentThickness=max(.22,.65+.85*glassGap-.7*depression);
- float rim=exp(-pow((radius-.474)*150.,2.));
+ float pigmentThickness=max(.84,.92+.64*glassGap-.30*depression);
+ float rim=exp(-22500.*(radius-.474)*(radius-.474));
  float density=.80+oil*.55+border*.35;
- vec3 dye=clamp(f.rgb/max(a*.75,.28),.035,1.);
+ vec3 dye=clamp(f.rgb/max(a,.01),.015,1.);
+ float mean=dot(dye,vec3(.333333));
+ dye=clamp(vec3(mean)+1.55*(dye-mean),.015,1.);
  vec3 beam=vec3(.98,.96,.86)*(1.-.27*radius*radius);
- vec3 liquid=pow(dye,vec3(pigmentThickness*density));
- vec3 col=beam*mix(vec3(.89,.96,.96),liquid,oil);
+ vec3 liquid=pow(dye,vec3(pigmentThickness*density)) * 1.22;
+ vec3 col=beam*mix(vec3(.075,.04,.155),liquid,oil);
  // Thin-film interface lighting: curved meniscus casts a narrow dark outline
  // plus directional highlights; no additive neon smoke or canned footage.
  col*=1.-border*.37;
@@ -123,3 +125,4 @@ function init(){
 function setMode(m){mode=m;for(const b of $('modes').children)b.classList.toggle('active',b.dataset.mode===m);}
 try{init();}catch(e){fail(e.message);}
 </script></body></html>
+
