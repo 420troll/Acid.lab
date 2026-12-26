@@ -1,4 +1,10 @@
-# ACID LAB 0.12 — TROLLfx
+# ACID LAB 0.13 — TROLLfx
+
+## Coloured bubbles
+
+Start with **1967**, **L4 Both**, **Front → Tide** and **Rear → Ember**. The two menus each have eight single dyes plus four mixes. Tide combines cyan, azure, green and violet. Ember uses gold, amber, scarlet and magenta. Carnival mixes cyan, magenta, gold and green. Twilight mixes violet, magenta, azure and scarlet. Change either menu live to recolour the bubbles in place.
+
+Each bubble keeps a dye slot while it moves. Neighbours on the same glass attract at close range and push apart on contact. Smaller droplets yield more. Bubbles on separate sheets can cross freely. This is a particle approximation with soft contacts. It does not simulate bursting or permanent fusion.
 
 ## Optical modes
 
@@ -20,7 +26,7 @@ On SPECTRA, hold Squish at one point for five seconds. Check for a stable outlin
 2. Update the app served from `/home/troll/Acid.lab`. Preserve the dedicated Chromium profile, labwc rules, touch mappings and launcher. Restart only ACID LAB via `/home/troll/.local/bin/acid-lab-launch` in troll's desktop session. Reloading clears in-memory loops. Leave unrelated Chromium sessions and HDMI-A-1 alone.
 3. Verify the controller on HDMI-A-2 and the clean 704 × 432 program on Composite-1, with accelerated rendering. Check Classic, 1967, Microscope and Cosmic on both screens. Record CRT FPS for each. Check Liquid Light L1–L4 while stirring, blackout, and return to Acetate. Check that the existing projector follows without opening extra windows.
 4. Check M1, M2, M6 and M8 under Moiré. Test pause, erase and re-record. Check two, four and eight moving layers using the timing procedure below. Report controller and projector rates, message age and any stalls. Close any temporary debugging listener.
-5. Leave Liquid Light running in L4 Both with Cyan in front, Magenta behind and Bubble drift at 12 with the controller ready to play. Report the installed commit and any unverified hardware checks.
+5. Leave Liquid Light running in L4 Both with 1967 selected, Tide in front, Ember behind and Bubble drift at 12 with the controller ready to play. Report the installed commit and any unverified hardware checks.
 
 ## Recall the preview settings
 
@@ -28,7 +34,7 @@ On SPECTRA, hold Squish at one point for five seconds. Check for a stable outlin
 
 **Liquid Light** has L1 Plain, L2 Front, L3 Rear and L4 Both. Switching changes only the two ink amounts. The selected dye, simulation and motion continue. The preview's finger gestures are not replayed. Moving either slider away from a preset shows Custom.
 
-Restart the controller and the /?output=1 projector together. Both use renderer revision 12 and the existing v6 channels. Existing labwc placement and launcher URLs still apply.
+Restart the controller and the /?output=1 projector together. Both use renderer revision 13 and the existing v6 channels. Existing labwc placement and launcher URLs still apply.
 
 ## Moiré and Liquid Light
 
@@ -38,7 +44,7 @@ Try Ripple Disc in Monochrome, Cyclone in Lagoon or Vega in Lagoon. Rotate only 
 
 In Liquid Light, choose **Front** and **Rear** colours independently from the footer. **Front ink** and **Rear ink** set their strengths. Each dye drop seeds both bubble layers. The upper layer has a sharper edge and moves faster. The lower layer has a softer rim. The shifted oil image has been removed.
 
-After the last touch, momentum decays for 1.2 simulation seconds. The oil and its pigment then stay fixed until the next gesture. **Bubble drift** moves the two layers in opposite directions even after the oil settles. Centre it at zero for a still tray or reverse it with negative values. On SPECTRA, stir and release, check for a stable oil outline after two seconds, and watch the beads for at least 30 seconds on both displays. Check zero drift and touch response after settling.
+After the last touch, momentum decays for 1.2 simulation seconds. The oil and its pigment then stay fixed until the next gesture. **Bubble drift** drives local currents and individual wandering within both layers even after the oil settles. Centre it at zero for a still tray or reverse it with negative values. On SPECTRA, stir and release, check for a stable oil outline after two seconds, and watch the beads for at least 30 seconds on both displays. Check zero drift and touch response after settling.
 
 ## Overhead shortcuts
 
