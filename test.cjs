@@ -95,9 +95,13 @@ await output.waitForFunction(()=>{
 });
 await page.selectOption('#qualityRay',{index:0});
 assert.ok(await page.evaluate(()=>engine.strength<.6&&engine.strength>.45));
+assert.deepEqual(await page.evaluate(()=>{
+ const f=snapshot();
+ return [f.frontSet,f.rearSet].map(set=>new Set([0,3,6,9].map(i=>set.slice(i,i+3).join())).size);
+}),[4,4]);
 await page.selectOption('#frontInk',{label:'Gold'});
 await page.selectOption('#rearInk',{label:'Violet'});
-assert.deepEqual(await page.evaluate(()=>{const f=snapshot();return [f.nearDye,f.farDye]}),[[.99,.68,.065],[.32,.055,.91]]);
+assert.deepEqual(await page.evaluate(()=>{const f=snapshot();return [f.frontSet.slice(0,3),f.rearSet.slice(0,3)]}),[[.99,.68,.065],[.32,.055,.91]]);
 await page.locator('#dish').tap();
 await page.waitForTimeout(250);
 assert.notDeepEqual(await pixels(output,'#oilOut'),[0,0,0,255]);
