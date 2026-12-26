@@ -1,10 +1,18 @@
-# ACID LAB 0.11 — TROLLfx
+# ACID LAB 0.12 — TROLLfx
 
 ## Optical modes
 
 Open Liquid Light. The top menu selects Classic (0.10), 1967 (warm lamp, default), Microscope (neutral lamp, narrow highlights) or Cosmic (strong dispersion). The L1–L4 selector controls which inks are visible. Start at L4, then try refraction at 0, 85 and 150 while a bubble crosses an oil edge. Glass gap also changes how far the refracted ray travels. Refraction has no effect in Classic.
 
-The hybrid shader follows one viewing ray through sampled bubble and oil normals to the rear ink. It approximates edge lighting and colour dispersion. It does not compute full path tracing or photon caustics. Physical movement is unchanged. Preview width is capped at 1024 pixels in the new modes. The CRT remains 704 × 432.
+The hybrid shader follows one viewing ray through sampled bubble and oil normals to the rear ink. It approximates edge lighting and colour dispersion. It does not compute full path tracing or photon caustics. Live samples once per pixel. HQ 4× averages four subpixel rays on each display in the three optical modes. Use Live on the Pi until you have measured the frame rate. Classic bypasses the optical passes. Preview width is capped at 1024 pixels in the new modes. The CRT remains 704 × 432.
+
+## Pressure and stability
+
+Start at 45% pressure. The response curve is 0.12 + 0.65x + 0.65x² for x between 0 and 1. The old midpoint is near 81% on this scale. Whirl and Bloom take their spin direction from the side where each finger lands.
+
+Squish models a compliant plate with a local gap per contact. Closing the gap pushes oil outward. A steady hold stops pumping and releasing the glass generates a weaker return flow. The response is tuned for performance and is not calibrated to physical force. Viscous damping and settling remain in the grid solver.
+
+On SPECTRA, hold Squish at one point for five seconds. Check for a stable outline, release and try Whirl across the centre line. Compare Live and HQ 4× in Microscope with the same tray, including the CRT frame rate and small highlights around overlapping beads.
 
 ## Codex handoff for SPECTRA
 
@@ -20,7 +28,7 @@ The hybrid shader follows one viewing ray through sampled bubble and oil normals
 
 **Liquid Light** has L1 Plain, L2 Front, L3 Rear and L4 Both. Switching changes only the two ink amounts. The selected dye, simulation and motion continue. The preview's finger gestures are not replayed. Moving either slider away from a preset shows Custom.
 
-Restart the controller and the /?output=1 projector together. Both use renderer revision 11 and the existing v6 channels. Existing labwc placement and launcher URLs still apply.
+Restart the controller and the /?output=1 projector together. Both use renderer revision 12 and the existing v6 channels. Existing labwc placement and launcher URLs still apply.
 
 ## Moiré and Liquid Light
 
