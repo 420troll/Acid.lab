@@ -255,16 +255,32 @@ vec4 cubic(sampler2D src,vec2 p){
  return mix(mix(texture2D(src,lo),texture2D(src,vec2(hi.x,lo.y)),c.x+d.x),
             mix(texture2D(src,vec2(lo.x,hi.y)),texture2D(src,hi),c.x+d.x),c.y+d.y);
 }
-float dyeSlot(vec2 p){
- return floor(texture2D(depthMap,(floor(p/texel)+.5)*texel).a*255.+.5);
+// Decode palette slots before interpolation, weighted by droplet coverage.
+vec4 pigmentTap(vec2 p,bool front){
+ vec4 data=texture2D(depthMap,p);
+ float slot=floor(data.a*255.+.5);
+ float i=mod(front?slot:floor(slot*.25),4.);
+ vec3 tint;
+ if(front)tint=i<.5?frontSet[0]:i<1.5?frontSet[1]:i<2.5?frontSet[2]:frontSet[3];
+ else tint=i<.5?rearSet[0]:i<1.5?rearSet[1]:i<2.5?rearSet[2]:rearSet[3];
+ float w=front?data.g:data.b;
+ return vec4(tint*w,w);
 }
-vec3 frontColor(vec2 p){
- float i=mod(dyeSlot(p),4.);
- return i<.5?frontSet[0]:i<1.5?frontSet[1]:i<2.5?frontSet[2]:frontSet[3];
+vec3 pigmentAt(vec2 p,bool front){
+ vec2 grid=p/texel-.5,t=fract(grid),base=(floor(grid)+.5)*texel;
+ vec2 x=vec2(texel,0.);
+ vec4 value=mix(mix(pigmentTap(base,front),pigmentTap(base+x,front),t.x),
+                mix(pigmentTap(base+x.yx,front),pigmentTap(base+x+x.yx,front),t.x),t.y);
+ return value.rgb/max(.0001,value.a);
 }
-vec3 rearColor(vec2 p){
- float i=mod(floor(dyeSlot(p)*.25),4.);
- return i<.5?rearSet[0]:i<1.5?rearSet[1]:i<2.5?rearSet[2]:rearSet[3];
+vec3 frontColor(vec2 p){return pigmentAt(p,true);}
+vec3 rearColor(vec2 p){return pigmentAt(p,false);}
+// RGB transmission approximation. Optical densities add along one ray.
+vec3 throughInks(vec3 base,vec3 front,vec3 rear,float a,float b){
+ vec3 density=-log(max(front,vec3(.005)))*a-log(max(rear,vec3(.005)))*b;
+ float coverage=a+b-a*b;
+ vec3 incident=mix(base,vec3(.78)+.22*base,coverage);
+ return incident*exp(-density);
 }
 vec4 field(vec2 p){return cubic(oilMap,p);}
  // Trace a camera ray through the front meniscus, oil and rear dye.
@@ -303,21 +319,32 @@ vec4 field(vec2 p){return cubic(oilMap,p);}
   vec3 base=warm?vec3(.39,.105,.025):(space?vec3(.022,.012,.095):vec3(.048,.067,.085));
   vec3 color=mix(base,trans,oilMask);
   // A pigmented lens displaces part of the oil. The remaining path filters its light.
-  color=mix(color,farDye*(.53+.54*color),far);
-  color=mix(color,nearDye*(.62+.54*color)*mix(vec3(1.),farDye,far*.73),near);
-  vec3 R=reflect(view,N),S=reflect(ray,M);
+  color=throughInks(color,nearDye,farDye,near,far);
+  // Sample the rear meniscus where the twice-refracted ray actually landed.
+  vec2 slopeB=focus*vec2(texture2D(depthMap,rear+h).b-texture2D(depthMap,rear-h).b,
+                         texture2D(depthMap,rear+h.yx).b-texture2D(depthMap,rear-h.yx).b);
+  vec3 B=normalize(vec3(-1.65*slopeB,1.));
+  vec3 transmitted=refract(path,B,1./1.33);
+  vec3 R=reflect(view,N),S=reflect(ray,M),T=reflect(path,B);
   vec3 key=normalize(vec3(-.47,-.53,1.));
-  float spec=pow(max(dot(R,key),0.),warm?26.:76.)+pow(max(dot(S,key),0.),58.);
-  float lip=length(d)*exp(-86.*(f.a-.34)*(f.a-.34))+bubbles*exp(-120.*(air.g-.51)*(air.g-.51))+focus*exp(-84.*(back-.49)*(back-.49));
-  float rim=length(d)*exp(-124.*(f.a-.15)*(f.a-.15))+bubbles*exp(-105.*(air.g-.31)*(air.g-.31))+focus*.7*exp(-95.*(back-.30)*(back-.30));
-  // Approximate the projected light concentration from local ray deflection.
-  vec2 screen=rear+travel*1.8;
+  vec3 fill=normalize(vec3(.55,.29,1.));
+  float spec=pow(max(dot(R,key),0.),warm?22.:56.)+.67*pow(max(dot(S,key),0.),44.);
+  spec+=.32*pow(max(dot(T,key),0.),24.)*focus*(1.-.72*near);
+  float bounce=pow(max(dot(R,fill),0.),28.)*bubbles;
+  float lip=length(d)*exp(-86.*(f.a-.34)*(f.a-.34));
+  float rim=length(d)*exp(-124.*(f.a-.15)*(f.a-.15));
+  vec2 screen=rear+gap*power*transmitted.xy/max(.45,-transmitted.z);
+  float glancing=clamp(1.-N.z,0.,1.);
+  float edgeLight=max(0.,dot(normalize(vec2(.47,.53)),N.xy));
+  float backLight=max(0.,dot(normalize(vec2(.47,.53)),B.xy));
+  color*=1.-.19*glancing-.11*(1.-B.z)*focus;
+  color+=vec3(1.,.96,.84)*(.31*edgeLight*edgeLight+.16*backLight*backLight*(1.-near)+.15*bounce);
   float light=.68+.52*exp(-6.*dot(screen-.46,screen-.46));
   vec3 fringe=vec3(field(atOil+travel*.21).a,f.a,field(atOil-travel*.21).a);
-  color*=1.-.82*clamp(lip,0.,1.);
+  color*=1.-.56*clamp(lip,0.,1.);
   color+=rim*(space?1.35:.65)*(.21+mix(ink,nearDye,air.g));
   float fresnel=.043+.957*pow(clamp(1.+dot(view,N),0.,1.),5.);
-  color+=vec3(1.,.94,.79)*(.56*spec+fresnel*(.12+.88*near));
+  color+=vec3(1.,.94,.79)*(.67*spec+fresnel*(.12+.88*near));
   color+=abs(fringe-f.a)*(space?1.6:.34);
   color*=light*lamp;
   // Roll highlights off continuously before display clipping.
@@ -387,14 +414,10 @@ void main(){
  float rim=1.-smoothstep(.01,.13,abs(air.g-.48));
  float shine=max(0.,dot(tilt,vec2(.67,.74)));
  vec3 nearDye=frontColor(uv),farDye=rearColor(uv);
- vec3 rear=farDye*(.76+.28*air.b)*(.99-.3*cover)+.15*col;
- col=mix(col,rear,farMask*focus);
- col*=1.-.6*focus*farLip;
+ col=throughInks(col,nearDye,farDye,lens*bubbles,farMask*focus);
+ col*=1.-.17*focus*farLip;
  col+=focus*.25*farDye*exp(-110.*(air.b-.28)*(air.b-.28));
- vec3 frontInk=nearDye*(.65+.31*air.g)+.16*col;
- frontInk=mix(frontInk,nearDye*farDye+.18*(nearDye+farDye),farMask*focus);
- col=mix(col,frontInk,lens*bubbles);
- col*=1.-bubbles*.77*rim;
+ col*=1.-bubbles*.22*rim;
  col+=bubbles*(vec3(1.,.92,.74)*shine*shine*1.55+.35*exp(-190.*(air.g-.34)*(air.g-.34))*nearDye);
  float lamp=exp(-2.2*dot(p+vec2(.18,.14),p+vec2(.18,.14)));
  float grain=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))-.5;
