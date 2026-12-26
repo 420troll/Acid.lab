@@ -1,8 +1,10 @@
-# ACID LAB 0.13 — TROLLfx
+# ACID LAB 0.13.2 — TROLLfx
 
 ## Coloured bubbles
 
-Start with **1967**, **L4 Both**, **Front → Tide** and **Rear → Ember**. The two menus each have eight single dyes plus four mixes. Tide combines cyan, azure, green and violet. Ember uses gold, amber, scarlet and magenta. Carnival mixes cyan, magenta, gold and green. Twilight mixes violet, magenta, azure and scarlet. Change either menu live to recolour the bubbles in place.
+Start with **1967**, **L4 Both**, **Front → Tide** and **Rear → Ember**. The two menus each have nine single dyes plus four mixes. Tide combines cyan, azure, green and violet. Ember uses gold, amber, scarlet and magenta. Carnival mixes cyan, magenta, gold and green. Twilight mixes violet, magenta, azure and scarlet. Change either menu live to recolour the bubbles in place.
+
+For a mixing test, choose Cyan and Yellow and set both ink strengths to 100%. Where the planes cross, the same light passes through both dyes. The shader adds their optical densities per RGB channel, then applies the lamp colour in the optical modes. This approximates transparent filters. It does not model measured pigment spectra. The overlap goes green and the two dyes reappear as they separate.
 
 Each bubble keeps a dye slot while it moves. Neighbours on the same glass attract at close range and push apart on contact. Smaller droplets yield more. Bubbles on separate sheets can cross freely. This is a particle approximation with soft contacts. It does not simulate bursting or permanent fusion.
 
@@ -10,7 +12,7 @@ Each bubble keeps a dye slot while it moves. Neighbours on the same glass attrac
 
 Open Liquid Light. The top menu selects Classic (0.10), 1967 (warm lamp, default), Microscope (neutral lamp, narrow highlights) or Cosmic (strong dispersion). The L1–L4 selector controls which inks are visible. Start at L4, then try refraction at 0, 85 and 150 while a bubble crosses an oil edge. Glass gap also changes how far the refracted ray travels. Refraction has no effect in Classic.
 
-The hybrid shader follows one viewing ray through sampled bubble and oil normals to the rear ink. It approximates edge lighting and colour dispersion. It does not compute full path tracing or photon caustics. Live samples once per pixel. HQ 4× averages four subpixel rays on each display in the three optical modes. Use Live on the Pi until you have measured the frame rate. Classic bypasses the optical passes. Preview width is capped at 1024 pixels in the new modes. The CRT remains 704 × 432.
+The optical modes soften the bead outlines with directional highlights from both curved interfaces. The hybrid shader follows one viewing ray through sampled bubble and oil normals to the rear ink. It approximates edge lighting and colour dispersion. It does not compute full path tracing or photon caustics. Live samples once per pixel. HQ 4× averages four subpixel rays on each display in the three optical modes. Use Live on the Pi until you have measured the frame rate. Classic bypasses the optical passes. Preview width is capped at 1024 pixels in the new modes. The CRT remains 704 × 432.
 
 ## Pressure and stability
 
@@ -34,7 +36,7 @@ On SPECTRA, hold Squish at one point for five seconds. Check for a stable outlin
 
 **Liquid Light** has L1 Plain, L2 Front, L3 Rear and L4 Both. Switching changes only the two ink amounts. The selected dye, simulation and motion continue. The preview's finger gestures are not replayed. Moving either slider away from a preset shows Custom.
 
-Restart the controller and the /?output=1 projector together. Both use renderer revision 13 and the existing v6 channels. Existing labwc placement and launcher URLs still apply.
+Restart the controller and the /?output=1 projector together. Both use renderer revision 13.2 and the existing v6 channels. Existing labwc placement and launcher URLs still apply.
 
 ## Moiré and Liquid Light
 
