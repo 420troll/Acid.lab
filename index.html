@@ -153,7 +153,7 @@ body.overhead #app{display:block;padding:0;background:#201e18}
 </style></head>
 <body>
 <div id="app">
-<header><h1>ACID LAB</h1><div id="status" role="status">OPTICAL LIGHT TABLE · 0.11</div><button id="liquid" onclick="location.href='./liquid.html'">Liquid Light</button><button id="fx">Lamp + Feedback</button><button id="link" aria-pressed="false">Move all</button><button id="bench">Overhead</button><button id="frames" class="active">Frames</button><button id="black">Blackout</button><button id="project">CRT OUT ↗</button></header>
+<header><h1>ACID LAB</h1><div id="status" role="status">OPTICAL LIGHT TABLE · 0.12</div><button id="liquid" onclick="location.href='./liquid.html'">Liquid Light</button><button id="fx">Lamp + Feedback</button><button id="link" aria-pressed="false">Move all</button><button id="bench">Overhead</button><button id="frames" class="active">Frames</button><button id="black">Blackout</button><button id="project">CRT OUT ↗</button></header>
 <div id="work"><main id="table" aria-label="Multitouch optical light table"><canvas id="light"></canvas><div id="glass"></div>
 <div id="leftDots" class="rail"></div><div id="rightDots" class="rail"></div><div id="gate"><b>CRT • 704 × 432</b></div><div id="target" hidden></div><div id="outlines"></div></main><div id="benchPanel"><button id="benchRec">● REC</button><button id="benchSlew">SLEW</button><button id="benchErase">ERASE</button><button id="leaveBench">EXIT</button></div>
 <aside id="optics" hidden>
@@ -183,7 +183,7 @@ body.overhead #app{display:block;padding:0;background:#201e18}
 <footer><div id="banks"><button>Classic</button><button>Optical</button><button>Vintage</button><button>Moiré</button><button id="pair" hidden>Pair</button><select id="demo" hidden aria-label="Motion demos replace stack"><option value="">Demo • replace stack</option></select><select id="palette" aria-label="Colour family"><option>Original</option><option>Blacklight</option><option>Lagoon</option><option>Harvest</option><option>Monochrome</option></select><button id="solo">Add layer</button></div><div id="library"></div></footer></div>
 <div id="projection"><canvas id="out"></canvas><canvas id="oilOut" style="display:none"></canvas><div id="outputnote">Waiting for light table… Double-click for fullscreen.</div></div>
 <div id="error"></div>
-<script src="liquid-engine.js?v=11"></script><script>
+<script src="liquid-engine.js?v=12"></script><script>
 'use strict';
 // Keep a held contact on the instrument. Leave browser controls alone.
 for(const name of ['contextmenu','dragstart','selectstart']){
