@@ -15,7 +15,7 @@ class LiquidEngine {
   this.quality=9;this.clear();
  }
  random(){this.seed=(1664525*this.seed+1013904223)>>>0;return this.seed/4294967296;}
- clear(){this.rest=0;this.beads=[];for(const f of [this.u,this.v,this.phi,this.r,this.g,this.b,this.gap])f.fill(0);this.mass=0;this.steps=0;this.time=0;}
+ clear(){this.squeeze=new Map();this.rest=0;this.beads=[];for(const f of [this.u,this.v,this.phi,this.r,this.g,this.b,this.gap])f.fill(0);this.mass=0;this.steps=0;this.time=0;}
  seedDish(){
   this.clear();
   const colors=[[.08,.83,.97],[.95,.20,.04],[.85,.035,.25],[.24,.88,.08],[.18,.13,.96],[.92,.65,.04]];
@@ -74,10 +74,28 @@ class LiquidEngine {
  step(dt=1/45,touches=[]){
   dt=clamp(dt,.001,.035);let n=this.n,c=this.center,m=this.mask,phi=this.phi,u=this.u,v=this.v,gap=this.gap;
   this.steps++;this.time+=dt;
-  this.rest=touches.length?0:this.rest+dt;
+  // Local compliant gap. Only a change of depth displaces liquid.
+  for(const q of this.squeeze.values())q.target=0;
+  let active=false;
+  touches.forEach((t,index)=>{
+   if(t.mode!=='press'){active=true;return}
+   const id=t.id??index;
+   const q=this.squeeze.get(id)||{depth:0};
+   q.target=clamp(t.press*this.strength,0,.9);
+   q.touch=t;this.squeeze.set(id,q);
+   if(Math.abs(t.vx)+Math.abs(t.vy)>.001)active=true;
+  });
+  for(const [id,q] of this.squeeze){
+   const target=q.target;
+   q.change=(target-q.depth)*(1-Math.exp(-dt*(target>q.depth?12:6)));
+   q.depth+=q.change;
+   if(Math.abs(q.change)>.0001)active=true;
+   if(!target&&q.depth<.0001)this.squeeze.delete(id);
+  }
+  this.rest=active?0:this.rest+dt;
   // A level tray has no continuous drive. Stop resampling a settled interface.
   if(this.rest>=1.2){
-   if(this.rest-dt<1.2){u.fill(0);v.fill(0);gap.fill(0);}
+   if(this.rest-dt<1.2){u.fill(0);v.fill(0);if(!this.squeeze.size)gap.fill(0);}
    this.moveBeads(dt);return;
   }
   const settle=Math.min(1,this.rest/1.2);
@@ -90,10 +108,12 @@ class LiquidEngine {
    v[i]=v[i]*drag+dt*cap*.5*(phi[i+n]-phi[i-n]);
    gap[i]*=Math.exp(-dt*2.5);
   }
+  const resting=this.rest;
   for(const touch of touches){
-   const press=touch.mode==='press'?touch.press*dt*5:0,blow=touch.mode==='blow'?touch.press*dt*3:0;
+   const press=0,blow=touch.mode==='blow'?touch.press*dt*3:0;
    this.impulse(touch.x,touch.y,touch.radius,touch.vx*dt*3,touch.vy*dt*3,press+blow,touch.mode==='stir'?touch.swirl*dt:0);
   }
+  this.rest=resting;
   this.project();
   // Semi-Lagrangian flow transport: velocities and pigment retain momentum.
   for(const i of this.active){let x=i%n,y=(i/n)|0,px=x-clamp(u[i],-n*2,n*2)*dt,py=y-clamp(v[i],-n*2,n*2)*dt;
@@ -102,7 +122,13 @@ class LiquidEngine {
   u.set(this.tmpU);v.set(this.tmpV);this.project();
   // Thin-plate squeeze flow is deliberately applied after the divergence-free
   // projection: a moving vertical gap introduces planar displacement.
-  for(const t of touches)if(t.mode==='press'||t.mode==='blow')this.impulse(t.x,t.y,t.radius,0,0,t.press*dt*2.4,0,t.mode==='press'?t.press*.55:0);
+  const elapsed=this.rest;
+  for(const q of this.squeeze.values()){
+   const t=q.touch;
+   this.impulse(t.x,t.y,t.radius,0,0,q.change*(q.change>0?.78:.23)/Math.max(.1,this.strength),0,q.depth*.56);
+  }
+  this.rest=elapsed;
+  for(const t of touches)if(t.mode==='blow')this.impulse(t.x,t.y,t.radius,0,0,t.press*dt*2.4,0,0);
   const fs=[phi,this.r,this.g,this.b],dest=this.scratch;
   let total=0;
   for(const i of this.active){
@@ -171,7 +197,7 @@ uniform float projector;
 uniform float bubbles;
 uniform float focus;
 uniform vec3 nearDye,farDye;
-uniform float optics,bend;
+uniform float optics,bend,hq;
 // Cubic B-spline reconstruction in four hardware-filtered samples.
 vec4 cubic(sampler2D src,vec2 p){
  vec2 st=p/texel-.5,t=fract(st),u=1.-t;
@@ -183,32 +209,29 @@ vec4 cubic(sampler2D src,vec2 p){
             mix(texture2D(src,vec2(lo.x,hi.y)),texture2D(src,hi),c.x+d.x),c.y+d.y);
 }
 vec4 field(vec2 p){return cubic(oilMap,p);}
-void main(){
- if(black>.5){gl_FragColor=vec4(0.,0.,0.,1.);return;}
- vec2 p=gl_FragCoord.xy-.5*resolution;p.y=-p.y;
- // Output corners are always 0.4475 from centre, inside the 0.475 dish.
- p*=projector>.5?.895/length(resolution):1./min(resolution.x,resolution.y);
- float radius=length(p);
- if(radius>.491){gl_FragColor=vec4(.018,.016,.027,1.);return;}
- vec2 uv=p+.5;
  // Trace a camera ray through the front meniscus, oil and rear dye.
- if(optics>.5){
+ vec3 traceLayer(vec2 uv){
+  vec2 p=uv-.5;
   bool warm=optics<1.5,space=optics>2.5;
   float power=bend*(space?1.55:(warm?.83:1.));
   vec2 h=vec2(texel*.78,0.);
   vec3 air=cubic(depthMap,uv).rgb;
-  vec2 g=vec2(texture2D(depthMap,uv+h).g-texture2D(depthMap,uv-h).g,
-              texture2D(depthMap,uv+h.yx).g-texture2D(depthMap,uv-h.yx).g)*bubbles;
+  vec2 g=vec2(cubic(depthMap,uv+h).g-cubic(depthMap,uv-h).g,
+              cubic(depthMap,uv+h.yx).g-cubic(depthMap,uv-h.yx).g)*bubbles;
   vec3 view=normalize(vec3(p*.14,-1.));
-  vec3 N=normalize(vec3(-g*3.7,1.));
+  vec3 N=normalize(vec3(-g*2.45,1.));
   vec3 ray=refract(view,N,1./1.46);
-  float gap=.022+.056*glassGap;
-  vec2 atOil=uv+power*gap*(ray.xy/(-ray.z)-view.xy/(-view.z));
+  float gap=.012+.032*glassGap;
+  // Bound steep rays to the neighbourhood of the sampled lens.
+  vec2 offset=power*gap*(ray.xy/(-ray.z)-view.xy/(-view.z));
+  offset*=inversesqrt(1.+dot(offset,offset)*8500.);
+  vec2 atOil=uv+offset;
   vec4 f=field(atOil);
   vec2 d=vec2(field(atOil+h).a-field(atOil-h).a,field(atOil+h.yx).a-field(atOil-h.yx).a);
   vec3 M=normalize(vec3(-2.8*d,1.));
   vec3 path=refract(ray,M,1.33/1.49);
   vec2 travel=gap*power*path.xy/max(.36,-path.z);
+  travel*=inversesqrt(1.+dot(travel,travel)*3200.);
   vec2 rear=atOil+travel;
   float back=cubic(depthMap,rear).b;
   float far=focus*smoothstep(.24,warm?.74:.56,back);
@@ -234,13 +257,34 @@ void main(){
   vec3 fringe=vec3(field(atOil+travel*.21).a,f.a,field(atOil-travel*.21).a);
   color*=1.-.82*clamp(lip,0.,1.);
   color+=rim*(space?1.35:.65)*(.21+mix(ink,nearDye,air.g));
-  color+=spec*vec3(1.,.94,.79)*.91;
+  float fresnel=.043+.957*pow(clamp(1.+dot(view,N),0.,1.),5.);
+  color+=vec3(1.,.94,.79)*(.56*spec+fresnel*(.12+.88*near));
   color+=abs(fringe-f.a)*(space?1.6:.34);
   color*=light*lamp;
+  // Roll highlights off continuously before display clipping.
+  vec3 hot=max(color-.76,vec3(0.));
+  color=min(color,vec3(.76))+.24*hot/(hot+.24);
   if(space)color+=.26*color.brg*rim;
   if(warm)color+=.018*fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))));
-  if(projector<.5)color=mix(color,vec3(.018),smoothstep(.47,.49,radius));
-  gl_FragColor=vec4(clamp(color,0.,1.),1.);return;
+  return color;
+ }
+void main(){
+ if(black>.5){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+ vec2 p=gl_FragCoord.xy-.5*resolution;p.y=-p.y;
+ // Output corners are always 0.4475 from centre, inside the 0.475 dish.
+ p*=projector>.5?.895/length(resolution):1./min(resolution.x,resolution.y);
+ float radius=length(p);
+ if(radius>.491){gl_FragColor=vec4(.018,.016,.027,1.);return;}
+ vec2 uv=p+.5;
+ if(optics>.5){
+  vec3 col;
+  if(hq>.5){
+   vec2 j=vec2(.375,.125)*(projector>.5?.895/length(resolution):1./min(resolution.x,resolution.y));
+   vec2 k=vec2(-j.y,j.x);
+   col=.25*(traceLayer(uv+j)+traceLayer(uv-j)+traceLayer(uv+k)+traceLayer(uv-k));
+  }else col=traceLayer(uv);
+  if(projector<.5)col=mix(col,vec3(.018),smoothstep(.47,.49,radius));
+  gl_FragColor=vec4(clamp(col,0.,1.),1.);return;
  }
  vec2 dx=vec2(texel*1.08,0.);
  vec4 east=field(uv+dx),west=field(uv-dx),north=field(uv-dx.yx),south=field(uv+dx.yx);
@@ -305,7 +349,7 @@ function makeRenderer(canvas,profile,fail){const isOut=!!profile;
  const shader=(type,code)=>{let s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
  const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);let a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
- const U={};for(const n of ['oilMap','depthMap','resolution','texel','glassGap','black','exposure','projector','focus','bubbles','nearDye','farDye','optics','bend'])U[n]=gl.getUniformLocation(p,n);
+ const U={};for(const n of ['oilMap','depthMap','resolution','texel','glassGap','black','exposure','projector','focus','bubbles','nearDye','farDye','optics','bend','hq'])U[n]=gl.getUniformLocation(p,n);
  const textures=[gl.createTexture(),gl.createTexture()];let size=0;
  for(let i=0;i<2;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);}
  gl.uniform1i(U.oilMap,0);gl.uniform1i(U.depthMap,1);
@@ -314,7 +358,7 @@ function makeRenderer(canvas,profile,fail){const isOut=!!profile;
   if(!data)return;const rect=canvas.getBoundingClientRect();let w,h;if(isOut){[w,h]=profile==='crt'?[704,432]:[1280,720];}else{const scale=Math.min(1,(data.optics?1024:1440)/Math.max(rect.width,rect.height));w=Math.max(1,Math.round(rect.width*scale));h=Math.max(1,Math.round(rect.height*scale));}
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   gl.viewport(0,0,w,h);for(let i=0;i<2;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);const src=i?data.depth:data.oil;if(size!==data.n)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,data.n,data.n,0,gl.RGBA,gl.UNSIGNED_BYTE,src);else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,data.n,data.n,gl.RGBA,gl.UNSIGNED_BYTE,src);}
-  gl.uniform1f(U.optics,data.optics||0);gl.uniform1f(U.bend,data.bend??1);
+  gl.uniform1f(U.hq,data.hq?1:0);gl.uniform1f(U.optics,data.optics||0);gl.uniform1f(U.bend,data.bend??1);
   gl.uniform3fv(U.nearDye,data.nearDye||[.03,.91,.86]);
   gl.uniform3fv(U.farDye,data.farDye||[.9,.06,.48]);
   size=data.n;gl.uniform2f(U.resolution,w,h);gl.uniform1f(U.texel,1/size);gl.uniform1f(U.glassGap,data.gap);gl.uniform1f(U.focus,data.focus??0);gl.uniform1f(U.bubbles,data.bubbles??0);gl.uniform1f(U.black,data.black?1:0);gl.uniform1f(U.exposure,1.0);gl.uniform1f(U.projector,isOut?1:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return gl;
