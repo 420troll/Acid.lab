@@ -295,22 +295,22 @@ vec4 field(vec2 p){return cubic(oilMap,p);}
   vec3 view=normalize(vec3(p*.14,-1.));
   vec3 N=normalize(vec3(-g*2.45,1.));
   vec3 ray=refract(view,N,1./1.46);
-  float gap=.012+.032*glassGap;
+  float gap=.009+.024*glassGap;
   // Bound steep rays to the neighbourhood of the sampled lens.
   vec2 offset=power*gap*(ray.xy/(-ray.z)-view.xy/(-view.z));
-  offset*=inversesqrt(1.+dot(offset,offset)*8500.);
+  offset*=inversesqrt(1.+dot(offset,offset)*22500.);
   vec2 atOil=uv+offset;
   vec4 f=field(atOil);
   vec2 d=vec2(field(atOil+h).a-field(atOil-h).a,field(atOil+h.yx).a-field(atOil-h.yx).a);
   vec3 M=normalize(vec3(-2.8*d,1.));
   vec3 path=refract(ray,M,1.33/1.49);
   vec2 travel=gap*power*path.xy/max(.36,-path.z);
-  travel*=inversesqrt(1.+dot(travel,travel)*3200.);
+  travel*=inversesqrt(1.+dot(travel,travel)*12000.);
   vec2 rear=atOil+travel;
   vec3 nearDye=frontColor(uv),farDye=rearColor(rear);
   float back=cubic(depthMap,rear).b;
-  float far=focus*smoothstep(.24,warm?.74:.56,back);
-  float near=bubbles*smoothstep(.35,.59,air.g);
+  float far=focus*smoothstep(.36,warm?.60:.56,back);
+  float near=bubbles*smoothstep(.38,.57,air.g);
   float oilMask=smoothstep(.095,.44,f.a);
   vec3 ink=clamp(f.rgb/max(.012,f.a),.012,1.);
   float thickness=(.72+.49*glassGap-.25*air.r)*(.72+.48*f.a)/max(.56,-path.z);
@@ -328,23 +328,24 @@ vec4 field(vec2 p){return cubic(oilMap,p);}
   vec3 R=reflect(view,N),S=reflect(ray,M),T=reflect(path,B);
   vec3 key=normalize(vec3(-.47,-.53,1.));
   vec3 fill=normalize(vec3(.55,.29,1.));
-  float spec=pow(max(dot(R,key),0.),warm?22.:56.)+.67*pow(max(dot(S,key),0.),44.);
-  spec+=.32*pow(max(dot(T,key),0.),24.)*focus*(1.-.72*near);
+  float spec=pow(max(dot(R,key),0.),warm?40.:56.)+.67*pow(max(dot(S,key),0.),44.);
+  spec+=.17*pow(max(dot(T,key),0.),24.)*focus*(1.-.72*near);
   float bounce=pow(max(dot(R,fill),0.),28.)*bubbles;
   float lip=length(d)*exp(-86.*(f.a-.34)*(f.a-.34));
   float rim=length(d)*exp(-124.*(f.a-.15)*(f.a-.15));
   vec2 screen=rear+gap*power*transmitted.xy/max(.45,-transmitted.z);
-  float glancing=clamp(1.-N.z,0.,1.);
+  // Fine contact lines follow the actual dye boundaries.
+  float lineF=bubbles*exp(-400.*(air.g-.46)*(air.g-.46));
+  float lineB=focus*exp(-310.*(back-.46)*(back-.46));
   float edgeLight=max(0.,dot(normalize(vec2(.47,.53)),N.xy));
-  float backLight=max(0.,dot(normalize(vec2(.47,.53)),B.xy));
-  color*=1.-.19*glancing-.11*(1.-B.z)*focus;
-  color+=vec3(1.,.96,.84)*(.31*edgeLight*edgeLight+.16*backLight*backLight*(1.-near)+.15*bounce);
+  color*=1.-.35*lineF-.24*lineB*(1.-.55*near);
+  color+=vec3(1.,.96,.84)*(.13*edgeLight*lineF+.07*bounce*lineF);
   float light=.68+.52*exp(-6.*dot(screen-.46,screen-.46));
   vec3 fringe=vec3(field(atOil+travel*.21).a,f.a,field(atOil-travel*.21).a);
   color*=1.-.56*clamp(lip,0.,1.);
   color+=rim*(space?1.35:.65)*(.21+mix(ink,nearDye,air.g));
   float fresnel=.043+.957*pow(clamp(1.+dot(view,N),0.,1.),5.);
-  color+=vec3(1.,.94,.79)*(.67*spec+fresnel*(.12+.88*near));
+  color+=vec3(1.,.94,.79)*(.38*spec+fresnel*(.08+.48*near));
   color+=abs(fringe-f.a)*(space?1.6:.34);
   color*=light*lamp;
   // Roll highlights off continuously before display clipping.
@@ -411,7 +412,7 @@ void main(){
  float farMask=smoothstep(.28,.62,air.b);
  float farLip=1.-smoothstep(.0,.16,abs(air.b-.47));
  float lens=smoothstep(.36,.55,air.g);
- float rim=1.-smoothstep(.01,.13,abs(air.g-.48));
+ float rim=1.-smoothstep(.01,.075,abs(air.g-.48));
  float shine=max(0.,dot(tilt,vec2(.67,.74)));
  vec3 nearDye=frontColor(uv),farDye=rearColor(uv);
  col=throughInks(col,nearDye,farDye,lens*bubbles,farMask*focus);
