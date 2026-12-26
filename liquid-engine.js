@@ -37,7 +37,7 @@ class LiquidEngine {
    const angle=6.283*rand(),dist=r*(.45+1.75*rand()),size=n*(.005+.018*rand()**3);
    const bx=cx+Math.cos(angle)*dist,by=cy+Math.sin(angle)*dist;
    if(Math.hypot(bx-this.center,by-this.center)+size<this.radius)
-    this.beads.push({x:bx,y:by,r:size,plane:rand()<.65?1:2});
+    this.beads.push({x:bx,y:by,r:size,plane:rand()<.65?1:2,phase:rand()*6.283,ink:k%4,vx:0,vy:0});
   }
   if(this.beads.length>720)this.beads.splice(0,this.beads.length-720);
   for(let yy=Math.max(1,Math.floor(cy-r-2));yy<=Math.min(n-2,Math.ceil(cy+r+2));yy++) for(let xx=Math.max(1,Math.floor(cx-r-2));xx<=Math.min(n-2,Math.ceil(cx+r+2));xx++){
@@ -152,19 +152,60 @@ class LiquidEngine {
   this.moveBeads(dt);
  }
  moveBeads(dt){
-  const {u,v,center:c}=this;
-  for(const b of this.beads){
-   const speed=dt*(b.plane===1?.94:.58);
-   const x=b.x+speed*this.sample(u,b.x,b.y)-c,y=b.y+speed*this.sample(v,b.x,b.y)-c;
-   const k=Math.min(1,(this.radius-b.r)/Math.max(.01,Math.hypot(x,y)));
-   // Bounded tangential drift keeps both pigment planes inside the glass.
-   const turn=this.flow*dt*(b.plane===1?.54:-.33)*(1+.22*Math.sin(this.time*.6+b.r));
-   const co=Math.cos(turn),si=Math.sin(turn);
-   b.x=c+k*(x*co-y*si);b.y=c+k*(x*si+y*co);
+  const {u,v,center:c,n,beads}=this;
+  if(!this.flow&&this.rest>=1.2)return;
+  // A local current plus a small individual wander. Velocity relaxes through drag.
+  const drag=1-Math.exp(-dt*5),flow=this.flow*n,clock=this.time;
+  const bins=this.bins??=new Int16Array(2*16*16);
+  bins.fill(-1);
+  for(let i=0;i<beads.length;i++){
+   const b=beads[i],x=(b.x-c)/n,y=(b.y-c)/n;
+   const t=clock*.36+b.plane*2.1,dir=b.plane===1?1:-.76;
+   const dx=flow*(.49*Math.sin(16*y+t)+.31*Math.cos(b.phase+clock*.67)-dir*y*.48);
+   const dy=flow*(.45*Math.cos(15*x-t)+.32*Math.sin(b.phase+clock*.51)+dir*x*.48);
+   b.vx+=(dx-b.vx)*drag;b.vy+=(dy-b.vy)*drag;
+   const speed=b.plane===1?.94:.58;
+   b.x+=dt*(b.vx+speed*this.sample(u,b.x,b.y));
+   b.y+=dt*(b.vy+speed*this.sample(v,b.x,b.y));
+   // Find neighbours on this glass only. Bin width exceeds the interaction range.
+   const gx=1+clamp(Math.floor(b.x*13/n),0,12),gy=1+clamp(Math.floor(b.y*13/n),0,12);
+   const cell=gx+gy*16+(b.plane-1)*256;
+   for(let row=cell-16;row<=cell+16;row+=16)for(let bin=row-1;bin<=row+1;bin++){
+    for(let j=bins[bin];j>=0;j=beads[j].next){
+     const a=beads[j],R=a.r+b.r;
+     let X=b.x-a.x,Y=b.y-a.y;
+     const rr=X*X+Y*Y;
+     if(rr>2.56*R*R)continue;
+     const dist=Math.sqrt(rr);
+     if(dist<1e-7){X=1;Y=0}else{X/=dist;Y/=dist}
+     const wa=b.r*b.r/(a.r*a.r+b.r*b.r),wb=1-wa;
+     const rel=(b.vx-a.vx)*X+(b.vy-a.vy)*Y;
+     let impulse;
+     if(dist<R){
+      // Compliant contacts separate gently. Smaller beads move farther.
+      const shift=(R-dist)*Math.min(.62,dt*20);
+      a.x-=shift*wa*X;a.y-=shift*wa*Y;b.x+=shift*wb*X;b.y+=shift*wb*Y;
+      impulse=-1.23*Math.min(0,rel)+Math.min(.014*n,(R-dist)*2);
+     }else{
+      const falloff=(1.6-dist/R)/.6;
+      impulse=-dt*Math.min(1,Math.abs(this.flow)*60)*n*.052*falloff;
+     }
+     a.vx-=wa*impulse*X;a.vy-=wa*impulse*Y;
+     b.vx+=wb*impulse*X;b.vy+=wb*impulse*Y;
+    }
+   }
+   b.next=bins[cell];bins[cell]=i;
+  }
+  for(const b of beads){
+   const x=b.x-c,y=b.y-c,d=Math.hypot(x,y);
+   if(d>this.radius-b.r){
+    const k=(this.radius-b.r)/d,out=Math.max(0,b.vx*x+b.vy*y)/(d*d);
+    b.x=c+k*x;b.y=c+k*y;b.vx-=1.3*out*x;b.vy-=1.3*out*y;
+   }
   }
  }
  pack(oil,depth){
-  for(let i=0;i<this.count;i++){let p=i*4;oil[p]=Math.round(clamp(this.r[i],0,1)*255);oil[p+1]=Math.round(clamp(this.g[i],0,1)*255);oil[p+2]=Math.round(clamp(this.b[i],0,1)*255);oil[p+3]=Math.round(clamp(this.phi[i],0,1)*255);depth[p]=Math.round(clamp(this.gap[i],0,1)*255);depth[p+1]=depth[p+2]=0;depth[p+3]=this.mask[i]?255:0;}
+  for(let i=0;i<this.count;i++){let p=i*4;oil[p]=Math.round(clamp(this.r[i],0,1)*255);oil[p+1]=Math.round(clamp(this.g[i],0,1)*255);oil[p+2]=Math.round(clamp(this.b[i],0,1)*255);oil[p+3]=Math.round(clamp(this.phi[i],0,1)*255);depth[p]=Math.round(clamp(this.gap[i],0,1)*255);depth[p+1]=depth[p+2]=0;depth[p+3]=this.mask[i]?128:0;}
   // Two signed distance fields in spare channels of the depth texture.
   const n=this.n;
   for(const b of this.beads){
@@ -173,7 +214,13 @@ class LiquidEngine {
     for(let x=Math.max(0,Math.ceil(b.x-r));x<=Math.min(n-1,b.x+r);x++){
      const i=4*(x+n*y)+b.plane;
      const d=b.r-Math.sqrt((x-b.x)**2+(y-b.y)**2);
-     depth[i]=Math.max(depth[i],Math.min(255,128+80*d));
+     const value=Math.min(255,128+80*d);
+     if(value>depth[i]){
+      depth[i]=value;
+      // Two 2-bit dye slots and the tray mask share the alpha byte.
+      const p=i-b.plane+3,shift=(b.plane-1)*2;
+      depth[p]=(depth[p]&~(3<<shift))|(b.ink<<shift);
+     }
     }
   }
  }
@@ -196,7 +243,7 @@ uniform float exposure;
 uniform float projector;
 uniform float bubbles;
 uniform float focus;
-uniform vec3 nearDye,farDye;
+uniform vec3 frontSet[4],rearSet[4];
 uniform float optics,bend,hq;
 // Cubic B-spline reconstruction in four hardware-filtered samples.
 vec4 cubic(sampler2D src,vec2 p){
@@ -207,6 +254,17 @@ vec4 cubic(sampler2D src,vec2 p){
  vec2 hi=(floor(st)+1.5+d/(c+d))*texel;
  return mix(mix(texture2D(src,lo),texture2D(src,vec2(hi.x,lo.y)),c.x+d.x),
             mix(texture2D(src,vec2(lo.x,hi.y)),texture2D(src,hi),c.x+d.x),c.y+d.y);
+}
+float dyeSlot(vec2 p){
+ return floor(texture2D(depthMap,(floor(p/texel)+.5)*texel).a*255.+.5);
+}
+vec3 frontColor(vec2 p){
+ float i=mod(dyeSlot(p),4.);
+ return i<.5?frontSet[0]:i<1.5?frontSet[1]:i<2.5?frontSet[2]:frontSet[3];
+}
+vec3 rearColor(vec2 p){
+ float i=mod(floor(dyeSlot(p)*.25),4.);
+ return i<.5?rearSet[0]:i<1.5?rearSet[1]:i<2.5?rearSet[2]:rearSet[3];
 }
 vec4 field(vec2 p){return cubic(oilMap,p);}
  // Trace a camera ray through the front meniscus, oil and rear dye.
@@ -233,6 +291,7 @@ vec4 field(vec2 p){return cubic(oilMap,p);}
   vec2 travel=gap*power*path.xy/max(.36,-path.z);
   travel*=inversesqrt(1.+dot(travel,travel)*3200.);
   vec2 rear=atOil+travel;
+  vec3 nearDye=frontColor(uv),farDye=rearColor(rear);
   float back=cubic(depthMap,rear).b;
   float far=focus*smoothstep(.24,warm?.74:.56,back);
   float near=bubbles*smoothstep(.35,.59,air.g);
@@ -327,6 +386,7 @@ void main(){
  float lens=smoothstep(.36,.55,air.g);
  float rim=1.-smoothstep(.01,.13,abs(air.g-.48));
  float shine=max(0.,dot(tilt,vec2(.67,.74)));
+ vec3 nearDye=frontColor(uv),farDye=rearColor(uv);
  vec3 rear=farDye*(.76+.28*air.b)*(.99-.3*cover)+.15*col;
  col=mix(col,rear,farMask*focus);
  col*=1.-.6*focus*farLip;
@@ -349,7 +409,7 @@ function makeRenderer(canvas,profile,fail){const isOut=!!profile;
  const shader=(type,code)=>{let s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
  const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);let a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
- const U={};for(const n of ['oilMap','depthMap','resolution','texel','glassGap','black','exposure','projector','focus','bubbles','nearDye','farDye','optics','bend','hq'])U[n]=gl.getUniformLocation(p,n);
+ const U={};for(const n of ['oilMap','depthMap','resolution','texel','glassGap','black','exposure','projector','focus','bubbles','frontSet[0]','rearSet[0]','optics','bend','hq'])U[n]=gl.getUniformLocation(p,n);
  const textures=[gl.createTexture(),gl.createTexture()];let size=0;
  for(let i=0;i<2;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);}
  gl.uniform1i(U.oilMap,0);gl.uniform1i(U.depthMap,1);
@@ -359,8 +419,8 @@ function makeRenderer(canvas,profile,fail){const isOut=!!profile;
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   gl.viewport(0,0,w,h);for(let i=0;i<2;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);const src=i?data.depth:data.oil;if(size!==data.n)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,data.n,data.n,0,gl.RGBA,gl.UNSIGNED_BYTE,src);else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,data.n,data.n,gl.RGBA,gl.UNSIGNED_BYTE,src);}
   gl.uniform1f(U.hq,data.hq?1:0);gl.uniform1f(U.optics,data.optics||0);gl.uniform1f(U.bend,data.bend??1);
-  gl.uniform3fv(U.nearDye,data.nearDye||[.03,.91,.86]);
-  gl.uniform3fv(U.farDye,data.farDye||[.9,.06,.48]);
+  gl.uniform3fv(U['frontSet[0]'],data.frontSet||Array(4).fill(data.nearDye||[.03,.91,.86]).flat());
+  gl.uniform3fv(U['rearSet[0]'],data.rearSet||Array(4).fill(data.farDye||[.9,.06,.48]).flat());
   size=data.n;gl.uniform2f(U.resolution,w,h);gl.uniform1f(U.texel,1/size);gl.uniform1f(U.glassGap,data.gap);gl.uniform1f(U.focus,data.focus??0);gl.uniform1f(U.bubbles,data.bubbles??0);gl.uniform1f(U.black,data.black?1:0);gl.uniform1f(U.exposure,1.0);gl.uniform1f(U.projector,isOut?1:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return gl;
  };
 }
