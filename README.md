@@ -1,4 +1,10 @@
-# ACID LAB 0.13.2 — TROLLfx
+# ACID LAB 0.14 — TROLLfx
+
+## Fine rims and fixed-size gestures
+
+Liquid Light keeps the 1967 lamp, colour mixing and bubble motion. The new rim follows the dye boundary with a narrower, translucent line. The rear edge is more closely aligned with the front optics.
+
+Test a spread and a quarter turn in Frames and Overhead. Verify that a spread alone leaves position and size unchanged, that the twist records rotation without a size track, and that lifting one finger resumes sliding.
 
 ## Coloured bubbles
 
@@ -36,7 +42,7 @@ On SPECTRA, hold Squish at one point for five seconds. Check for a stable outlin
 
 **Liquid Light** has L1 Plain, L2 Front, L3 Rear and L4 Both. Switching changes only the two ink amounts. The selected dye, simulation and motion continue. The preview's finger gestures are not replayed. Moving either slider away from a preset shows Custom.
 
-Restart the controller and the /?output=1 projector together. Both use renderer revision 13.2 and the existing v6 channels. Existing labwc placement and launcher URLs still apply.
+Restart the controller and the /?output=1 projector together. Both use renderer revision 14 and the existing v6 channels. Existing labwc placement and launcher URLs still apply.
 
 ## Moiré and Liquid Light
 
@@ -60,11 +66,11 @@ The controller preview has a width limit of 1200 pixels with one film, 1024 with
 
 ## Playing and looping transparencies
 
-Tap **Record** once. Slide a film, pinch and rotate, bend it, or move a Shape slider. Lift your last finger to loop the gesture. Record stays armed until tapped again. Each changed parameter gets its own timing, including a short return to the beginning. A fresh take replaces only the parameters you moved. Record a path, then add a density sweep without losing the path. With Record off, dragging a film shifts its path.
+Tap **Record** once. Slide a film, twist with two fingers, bend it, or move a Shape slider. Lift your last finger to loop the gesture. Record stays armed until tapped again. Each changed parameter gets its own timing, including a short return to the beginning. A fresh take replaces only the parameters you moved. Record a path, then add a density sweep without losing the path. With Record off, dragging a film shifts its path.
 
 **Pause**, **Resume** and **Erase loop** operate on the selected layer. Lock protects a moving layer without stopping its recorded loops. Copy duplicates the loops with a small positional offset. Wave motion and recorded phase share one control, so enabling either replaces the other. Loops live in memory. Reloading, switching to Liquid Light or replacing the stack discards them.
 
-**Overhead** fills the controller window. The CRT keeps its crop and shows only the rendered films. Each landing on the left cycles through films 1, 3, 5, 7 by stack position. The right cycles through 2, 4, 6, 8. Locked sheets are skipped. With only one film, both halves control it. Keep dragging across the centre without changing films. Tap a dot to select directly or drag it to move its film. For a pinch, hold one finger on the sheet and place the other on its dot. To pinch from the sheet itself, use the regular view. Overhead bypasses Move all, bend and feedback steering. It also disables double-tap deletion.
+**Overhead** fills the controller window. The CRT keeps its crop and shows only the rendered films. Each landing on the left cycles through films 1, 3, 5, 7 by stack position. The right cycles through 2, 4, 6, 8. Locked sheets are skipped. With only one film, both halves control it. Keep dragging across the centre without changing films. Tap a dot to select directly or drag it to move its film. Put a second finger on the same half to twist the held sheet. Use opposite halves for independent films. Overhead bypasses Move all, bend and feedback steering. It also disables double-tap deletion.
 
 A lit dot marks the last choice on each side. A red ring means recording and a dashed green ring means looping. **REC** toggles the same recorder as the regular controls. **EXIT** or Escape brings the controls back without stopping playback.
 
@@ -74,7 +80,7 @@ A lit dot marks the last choice on each side. A red ring means recording and a d
 
 **Liquid Light** uses a 160² simulation by default. The physics solver is unchanged. Cubic texture reconstruction, directional highlights, transmitted shadows and thickness shading simulate glass and dye. The projection crops the centre of the dish to fill the screen. Guides marks the 704 × 432 crop on the controller. The 720p output uses its own aspect ratio. If the Pi struggles, 128² keeps the new renderer. Changing the grid reseeds the dish.
 
-**Bend with touch** changes phase horizontally and wave depth vertically. Turn it off for pinch, rotate and slide. Numbered grips still move individual films while bending. Ripples sets wave count or tile scale depending on the film. Wave motion advances the selected sheet's phase until turned off or locked.
+**Bend with touch** changes phase horizontally and wave depth vertically. A second finger switches to a fixed-size twist. Turn Bend off to slide with one finger. Numbered grips still move individual films while bending. Ripples sets wave count or tile scale depending on the film. Wave motion advances the selected sheet's phase until turned off or locked.
 
 **Liquid Light** starts with Bloom at 160². Press to plant six droplets and move to paint a multicoloured trail. Whirl spins clockwise on one side and counterclockwise on the other. The running projector renders oil data directly on its own 704 × 432 canvas. Use one controller and one /?output=1 projector. After updating, restart both windows to load the shared renderer. Check that the CRT fps reading appears, confirm Bloom is moving on Composite-1, then return to Acetate. An Open CRT button means no recent projector acknowledgement.
 
@@ -84,7 +90,7 @@ Clear trails reseeds the feedback from the live pattern. Recenter moves the pivo
 The white rectangle marks the live CRT crop at 704 × 432. The tinted area outside it is working space. Every film extends indefinitely, even when zoomed or moved. Start with Sunburst, Lace, Prism and a second offset Sunburst.
 
 - Drag two different numbered side grips at once to move films independently. The grips stay put. The film moves underneath.
-- Drag inside the frame to move the selected film. Pinch and twist there with two fingers to scale and rotate it.
+- Drag inside the frame to move the selected film. Twist with two fingers around their initial midpoint. Finger spacing never changes the size. Use the size slider for deliberate adjustments.
 - Enable **Move all** to transform all unlocked films. Lock the ones you want to hold still. **Frames** hides the grips.
 - Liquid Light now carries pigment with oil through pressure changes, uses a dark violet background and keeps thinner oil visible.
 
@@ -107,7 +113,7 @@ profile and origin. No remote service, account or build is needed.
 - Start the HTTP server bound to localhost; open Chromium via its existing desktop
   session. Confirm GPU acceleration with chrome://gpu and test actual renderer.
 - Use the existing touchscreen mapping; do not assume multi-touch is supported.
-  Test two independent contacts at once and pinch/rotate on the same film.
+  Test two independent contacts at once and fixed-size rotation on the same film.
 - Move projector window to Composite-1 and fullscreen. Confirm correct display,
   aspect letterboxing and that the operator sees the control table. The compositor
   may require manual placement; automatic Wayland output placement is not implemented.
@@ -119,8 +125,8 @@ profile and origin. No remote service, account or build is needed.
 
 ## Implementation
 WebGL 1 fragment shader with derivative-based antialiasing and eight independently
-transformed continuous films. Pointer events track touch IDs; same-sheet pinch
-transforms are anchored around the other contact. Different sheets have independent
+transformed continuous films. Pointer events track touch IDs; same-sheet twists
+use the initial midpoint as a fixed pivot. Different sheets have independent
 contact groups. BroadcastChannel transmits state to the clean projector window;
 rendering occurs independently on each canvas and runs continuously while feedback is active.
 Loops and layouts are held in the active controller page only. Performance and physical touch behavior
