@@ -75,3 +75,24 @@ console.log('PASS: dual-touch motion, finite bounded fields, approximate phase-a
  assert.equal(tray.squeeze.size,0);
  console.log('PASS static press, release and plate recovery');
 }
+{
+ const e=new LiquidEngine(160);e.flow=.0192;
+ const bead=(x,plane,vx,ink)=>({x,y:80,plane,vx,vy:0,ink,r:3,phase:0});
+ const a=bead(78,1,2,1),b=bead(82,1,-2,2);
+ e.beads=[a,b];e.moveBeads(1/45);
+ assert.ok(b.x-a.x>4 && b.vx>a.vx,'impact should separate beads');
+ const c=bead(80,2,0,3),d=bead(80,1,0,2);
+ e.beads=[c,d];e.moveBeads(1/45);
+ assert.ok(Math.abs(c.x-d.x)<.1,'different planes should pass through');
+ const oil=new Uint8Array(160*160*4),dep=new Uint8Array(oil.length);
+ e.pack(oil,dep);
+ assert.equal(dep[4*(80*160+80)+3]&15,14,'independent inks at crossing');
+ e.beads=[bead(76,1,0,1),bead(84,1,0,0)];
+ for(let i=0;i<50;i++)e.moveBeads(1/45);
+ assert.ok(e.beads[1].x-e.beads[0].x<7.7,'nearby pair should gather');
+ e.seedDish();
+ for(let i=0;i<450;i++){e.time+=1/45;e.moveBeads(1/45)}
+ for(const b of e.beads)assert.ok(Math.hypot(b.x-e.center,b.y-e.center)+b.r<=e.radius+1e-6);
+ assert.ok(e.beads.some(b=>b.vx>0)&&e.beads.some(b=>b.vx<0));
+ console.log('PASS bubble bounce, adhesion, crossing, ink channels, dish bounds and mixed drift');
+}
