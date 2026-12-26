@@ -18,13 +18,13 @@ footer label{display:grid;gap:2px;font-size:13px}footer select{padding:7px}
 @media(max-width:1220px){header h1{display:none}header button,header select{padding-inline:6px}#bend{width:95px}}
 @media(max-width:900px){#hd{display:none}header select,header button{font-size:12px}#bend{width:66px}}
 </style></head><body>
-<div id="app"><header><h1>ACID LAB / LIQUID</h1><a href="./index.html">ACETATE ↗</a><span class="space"></span><select id="lens" aria-label="Optical renderer"><option>Classic</option><option selected>1967</option><option>Microscope</option><option>Cosmic</option></select><select id="treatment" aria-label="Liquid optics"><option value="0">L1 · Plain</option><option value="1">L2 · Front</option><option value="2">L3 · Rear</option><option value="3" selected>L4 · Both</option><option value="" disabled>Custom</option></select><button id="crt">CRT 704 × 432</button><button id="hd">720p OUT</button><button id="black">Blackout</button></header>
+<div id="app"><header><h1>ACID LAB / LIQUID</h1><a href="./index.html">ACETATE ↗</a><span class="space"></span><select id="qualityRay" aria-label="Ray sampling"><option>Live</option><option>HQ 4×</option></select><select id="lens" aria-label="Optical renderer"><option>Classic</option><option selected>1967</option><option>Microscope</option><option>Cosmic</option></select><select id="treatment" aria-label="Liquid optics"><option value="0">L1 · Plain</option><option value="1">L2 · Front</option><option value="2">L3 · Rear</option><option value="3" selected>L4 · Both</option><option value="" disabled>Custom</option></select><button id="crt">CRT 704 × 432</button><button id="hd">720p OUT</button><button id="black">Blackout</button></header>
 <main id="layout"><section id="dish" aria-label="Liquid light performance surface"><canvas id="preview"></canvas><div id="cropGuide"></div><div id="contacts"></div><div id="readout" role="status">Liquid engine</div></section>
 <aside><h2>TOUCH TOOL</h2><div id="modes"><button data-mode="bloom" class="active">Bloom</button><button data-mode="spin">Whirl</button><button data-mode="press">Squish</button><button data-mode="stir">Stir</button><button data-mode="drop">Dye</button><button data-mode="blow">Blow</button></div>
-<label>Pressure <input id="strength" type="range" min="0" max="100" value="65"></label><label>Glass gap <input id="gap" type="range" min="0" max="100" value="48"></label><label>Viscosity <input id="viscosity" type="range" min="0" max="100" value="42"></label><label>Surface tension <input id="tension" type="range" min="0" max="100" value="65"></label><label>Front ink <input id="bubbles" type="range" min="0" max="100" value="88"></label><label>Rear ink <input id="focus" type="range" min="0" max="100" value="78"></label><label>Bubble drift <input id="flow" type="range" min="-100" max="100" value="12"></label><label>Fluid grid <select id="quality"><option value="96">96 × 96 / Fast</option><option value="128">128 × 128 / Normal</option><option value="160" selected>160 × 160 / Fine</option><option value="192">192 × 192 / Detail</option><option value="256">256 × 256 / High</option></select></label><div class="tools"><button id="seed">Re-form</button><button id="clear">Drain</button></div><div class="tools"><button id="pause">Pause</button><button id="guides" class="active">Guides</button></div></aside></main>
+<label>Pressure <input id="strength" type="range" min="0" max="100" value="45"></label><label>Glass gap <input id="gap" type="range" min="0" max="100" value="48"></label><label>Viscosity <input id="viscosity" type="range" min="0" max="100" value="42"></label><label>Surface tension <input id="tension" type="range" min="0" max="100" value="65"></label><label>Front ink <input id="bubbles" type="range" min="0" max="100" value="88"></label><label>Rear ink <input id="focus" type="range" min="0" max="100" value="78"></label><label>Bubble drift <input id="flow" type="range" min="-100" max="100" value="12"></label><label>Fluid grid <select id="quality"><option value="96">96 × 96 / Fast</option><option value="128">128 × 128 / Normal</option><option value="160" selected>160 × 160 / Fine</option><option value="192">192 × 192 / Detail</option><option value="256">256 × 256 / High</option></select></label><div class="tools"><button id="seed">Re-form</button><button id="clear">Drain</button></div><div class="tools"><button id="pause">Pause</button><button id="guides" class="active">Guides</button></div></aside></main>
 <footer><label>Refraction<input id="bend" type="range" min="0" max="150" value="85"></label><div id="colors"></div><label>Front <select id="frontInk"></select></label><label>Rear <select id="rearInk"></select></label></footer></div>
 <div id="projection"><canvas id="out"></canvas><p id="note">Waiting for Liquid Light… Double-click for fullscreen.</p></div><div id="error"></div>
-<script src="liquid-engine.js?v=11"></script><script>
+<script src="liquid-engine.js?v=12"></script><script>
 'use strict';
 // Keep a held contact on the instrument. Leave browser controls alone.
 for(const name of ['contextmenu','dragstart','selectstart']){
@@ -39,7 +39,7 @@ let mode='bloom',dye=0,blackout=false,paused=false,guides=true,engine=null,rende
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function fail(e){$('error').style.display='block';$('error').textContent=String(e);}
 function makeEngine(n){engine=new LiquidEngine(n);engine.seedDish();oil=new Uint8Array(n*n*4);depth=new Uint8Array(n*n*4);values();acc=0;}
-function values(){engine.strength=.3+(+$('strength').value)/65;engine.viscosity=(+$('viscosity').value)/45;engine.tension=(+$('tension').value)/100;engine.flow=(+$('flow').value)/100*.16;engine.quality=engine.n>192?8:10;}
+function values(){const amount=+$('strength').value/100;engine.strength=.12+.65*amount+.65*amount*amount;engine.viscosity=(+$('viscosity').value)/45;engine.tension=(+$('tension').value)/100;engine.flow=(+$('flow').value)/100*.16;engine.quality=engine.n>192?8:10;}
 function point(e){const r=$('preview').getBoundingClientRect(),diam=Math.min(r.width,r.height);return{x:.5+(e.clientX-r.left-r.width/2)/diam,y:.5+(e.clientY-r.top-r.height/2)/diam};}
 function normalizedPressure(e,t){const raw=e.pressure;if(e.pointerType==='pen'||(raw>0&&raw!==.5)){t.hasPressure=true;return clamp(raw,.05,1);}
  if(t.hasPressure&&raw>0)return raw;
@@ -47,7 +47,7 @@ function normalizedPressure(e,t){const raw=e.pressure;if(e.pointerType==='pen'||
  const width=Math.max(e.width||1,e.height||1);return clamp(.32+Math.min(.30,Math.max(0,width-8)/60),.32,.7);
 }
 function marker(t,e){if(!t.el){t.el=document.createElement('div');t.el.className='contact';$('contacts').append(t.el);}const r=$('dish').getBoundingClientRect(),d=t.radius*Math.min(r.width,r.height)*1.9;t.el.style.width=t.el.style.height=d+'px';t.el.style.left=e.clientX-r.left+'px';t.el.style.top=e.clientY-r.top+'px';t.el.style.display=guides?'block':'none';}
-function down(e){const p=point(e);if(Math.hypot(p.x-.5,p.y-.5)>.49)return;e.preventDefault();$('dish').setPointerCapture(e.pointerId);const t={...p,mode,radius:mode==='blow'?.07:.105,pressure:.4,hasPressure:false,vx:0,vy:0,swirl:0,start:performance.now(),updated:performance.now(),lastDrop:performance.now(),dropColor:shades[dye][1]};t.pressure=normalizedPressure(e,t);contacts.set(e.pointerId,t);marker(t,e);
+function down(e){const p=point(e);if(Math.hypot(p.x-.5,p.y-.5)>.49)return;e.preventDefault();$('dish').setPointerCapture(e.pointerId);const t={...p,mode,id:e.pointerId,spinSign:p.x<.5?-1:1,radius:mode==='blow'?.07:.105,pressure:.4,hasPressure:false,vx:0,vy:0,swirl:0,start:performance.now(),updated:performance.now(),lastDrop:performance.now(),dropColor:shades[dye][1]};t.pressure=normalizedPressure(e,t);contacts.set(e.pointerId,t);marker(t,e);
  if(mode==='bloom'){
   const hue=(dye+contacts.size-1)%shades.length;
   for(let i=0;i<6;i++){
@@ -56,7 +56,7 @@ function down(e){const p=point(e);if(Math.hypot(p.x-.5,p.y-.5)>.49)return;e.prev
   }
   engine.drop(p.x,p.y,.036,shades[hue][1]);
   engine.impulse(p.x,p.y,.105,0,0,.09,.19);
- }else if(mode==='drop'){engine.drop(t.x,t.y,.046+t.pressure*.055,t.dropColor);engine.impulse(t.x,t.y,.09,0,0,.07,.05);}else engine.impulse(t.x,t.y,t.radius,0,0,.08,0);}
+ }else if(mode==='drop'){engine.drop(t.x,t.y,.046+t.pressure*.055,t.dropColor);engine.impulse(t.x,t.y,.09,0,0,.07,.05);}else if(mode!=='press')engine.impulse(t.x,t.y,t.radius,0,0,.05,0);}
 function move(e){const t=contacts.get(e.pointerId);if(!t)return;e.preventDefault();const p=point(e),now=performance.now(),dt=clamp((now-t.updated)/1000,.008,.1);
  const vx=clamp((p.x-t.x)/dt,-1.5,1.5),vy=clamp((p.y-t.y)/dt,-1.5,1.5);t.vx=t.vx*.25+vx*.75;t.vy=t.vy*.25+vy*.75;t.swirl=clamp((vx*(.5-p.y)-vy*(.5-p.x))*3,-1,1);
  t.x=clamp(p.x,.01,.99);t.y=clamp(p.y,.01,.99);t.updated=now;t.pressure=normalizedPressure(e,t);marker(t,e);
@@ -65,14 +65,14 @@ function move(e){const t=contacts.get(e.pointerId);if(!t)return;e.preventDefault
  }
  if(t.mode==='drop'&&now-t.lastDrop>44){engine.drop(t.x,t.y,.023+t.pressure*.043,t.dropColor);t.lastDrop=now;}}
 function end(e){const t=contacts.get(e.pointerId);if(t)t.el?.remove();contacts.delete(e.pointerId);}
-function snapshot(){engine.pack(oil,depth);return{type:'frame',n:engine.n,oil,depth,black:blackout,optics:$('lens').selectedIndex,bend:+$('bend').value/100,nearDye:shades[$('frontInk').selectedIndex][1],farDye:shades[$('rearInk').selectedIndex][1],bubbles:+$('bubbles').value/100,focus:+$('focus').value/100,gap:+$('gap').value/100};}
+function snapshot(){engine.pack(oil,depth);return{type:'frame',n:engine.n,oil,depth,black:blackout,hq:$('qualityRay').selectedIndex===1,optics:$('lens').selectedIndex,bend:+$('bend').value/100,nearDye:shades[$('frontInk').selectedIndex][1],farDye:shades[$('rearInk').selectedIndex][1],bubbles:+$('bubbles').value/100,focus:+$('focus').value/100,gap:+$('gap').value/100};}
 function broadcast(now,force=false){if(force||now-lastSend>32){lastSend=now;channel.postMessage(lastFrame);}}
 function tick(now){
  const elapsed=lastTick?Math.min(.05,(now-lastTick)/1000):0;lastTick=now;acc+=elapsed;frameCount++;
  if(!paused){
   let iterations=0;const gap=+$('gap').value/100;
-  const ts=[...contacts.values()].filter(t=>t.mode!=='drop').map(t=>{let dwell=Math.min(.28,(now-t.start)/2800),countBoost=Math.min(.25,Math.max(0,contacts.size-1)*.08);let attenuation=Math.exp(-Math.max(0,now-t.updated-20)/100);const vortex=t.mode==='spin'||t.mode==='bloom';
-  return{...t,mode:vortex?'stir':t.mode,vx:t.vx*attenuation,vy:t.vy*attenuation,swirl:vortex?(t.mode==='spin'?2.8:1.35)*(t.x<.5?-1:1):t.swirl*attenuation,press:clamp(t.pressure+dwell+countBoost,0,1)*(1.18-.63*gap),radius:t.radius*(1.25-.35*gap)};});
+  const ts=[...contacts.values()].filter(t=>t.mode!=='drop').map(t=>{let dwell=Math.min(.09,(now-t.start)/6300),countBoost=Math.min(.25,Math.max(0,contacts.size-1)*.08);let attenuation=Math.exp(-Math.max(0,now-t.updated-20)/100);const vortex=t.mode==='spin'||t.mode==='bloom';
+  return{...t,mode:vortex?'stir':t.mode,vx:t.vx*attenuation,vy:t.vy*attenuation,swirl:vortex?(t.mode==='spin'?2.8:1.35)*t.spinSign:t.swirl*attenuation,press:clamp(t.pressure+dwell+countBoost,0,1)*(1.18-.63*gap),radius:t.radius*(1.25-.35*gap)};});
   const start=performance.now();while(acc>=1/45&&iterations<2){engine.step(1/45,ts);acc-=1/45;iterations++;}if(iterations===2)acc=Math.min(acc,1/45);frameMs=frameMs*.9+(performance.now()-start)*.1;
  }else acc=0;
  if(!lastFrame||now-lastPreview>=15){lastPreview=now;lastFrame=snapshot();renderer(lastFrame);broadcast(now);}
