@@ -153,7 +153,7 @@ body.overhead #app{display:block;padding:0;background:#201e18}
 </style></head>
 <body>
 <div id="app">
-<header><h1>ACID LAB</h1><div id="status" role="status">OPTICAL LIGHT TABLE · 0.13.2</div><button id="liquid" onclick="location.href='./liquid.html'">Liquid Light</button><button id="fx">Lamp + Feedback</button><button id="link" aria-pressed="false">Move all</button><button id="bench">Overhead</button><button id="frames" class="active">Frames</button><button id="black">Blackout</button><button id="project">CRT OUT ↗</button></header>
+<header><h1>ACID LAB</h1><div id="status" role="status">OPTICAL LIGHT TABLE · 0.14</div><button id="liquid" onclick="location.href='./liquid.html'">Liquid Light</button><button id="fx">Lamp + Feedback</button><button id="link" aria-pressed="false">Move all</button><button id="bench">Overhead</button><button id="frames" class="active">Frames</button><button id="black">Blackout</button><button id="project">CRT OUT ↗</button></header>
 <div id="work"><main id="table" aria-label="Multitouch optical light table"><canvas id="light"></canvas><div id="glass"></div>
 <div id="leftDots" class="rail"></div><div id="rightDots" class="rail"></div><div id="gate"><b>CRT • 704 × 432</b></div><div id="target" hidden></div><div id="outlines"></div></main><div id="benchPanel"><button id="benchRec">● REC</button><button id="benchSlew">SLEW</button><button id="benchErase">ERASE</button><button id="leaveBench">EXIT</button></div>
 <aside id="optics" hidden>
@@ -183,7 +183,7 @@ body.overhead #app{display:block;padding:0;background:#201e18}
 <footer><div id="banks"><button>Classic</button><button>Optical</button><button>Vintage</button><button>Moiré</button><button id="pair" hidden>Pair</button><select id="demo" hidden aria-label="Motion demos replace stack"><option value="">Demo • replace stack</option></select><select id="palette" aria-label="Colour family"><option>Original</option><option>Blacklight</option><option>Lagoon</option><option>Harvest</option><option>Monochrome</option></select><button id="solo">Add layer</button></div><div id="library"></div></footer></div>
 <div id="projection"><canvas id="out"></canvas><canvas id="oilOut" style="display:none"></canvas><div id="outputnote">Waiting for light table… Double-click for fullscreen.</div></div>
 <div id="error"></div>
-<script src="liquid-engine.js?v=132"></script><script>
+<script src="liquid-engine.js?v=14"></script><script>
 'use strict';
 // Keep a held contact on the instrument. Leave browser controls alone.
 for(const name of ['contextmenu','dragstart','selectstart']){
@@ -575,10 +575,12 @@ function showDots(){
 function benchDown(e){
  const dot=e.target.closest('[data-film]');
  const side=dot?Number(dot.dataset.side):Number(xy(e).x>=0);
- const l=pickFilm(!dot&&state.layers.length===1?0:side,dot?Number(dot.dataset.film):null);
+ const hand=state.layers.length===1?0:side;
+ const held=[...pointers.values()].find(p=>p.hand===hand);
+ const l=pickFilm(hand,dot?Number(dot.dataset.film):held?.id);
  if(!l)return;
  $('table').setPointerCapture(e.pointerId);
- start(e,l);showDots();
+ start(e,l);pointers.get(e.pointerId).hand=hand;showDots();
 }
 function toggleBench(on){
  if(on===overhead)return;
@@ -866,9 +868,14 @@ let bending=false;
 function start(e,l){
  if(!l||l.locked)return;
  const p=xy(e),group=linked&&!overhead?state.layers.filter(x=>!x.locked):[l];
- const pinch=[...pointers.values()].some(v=>v.group?.includes(l));
- for(const layer of group)touchKeys(layer,pinch?transformKeys:['x','y'],'sheet');
- pointers.set(e.pointerId,{id:linked&&!overhead?'all':l.id,p,group});state.selected=l.id;if(overhead){motionUI();schedule(false)}else refresh();e.preventDefault();
+ const peer=[...pointers.values()].find(v=>v.group?.includes(l));
+ if(peer&&[...pointers.values()].filter(v=>v.group?.includes(l)).length>=2)return;
+ if(peer){
+  // Keep the initial pivot fixed so finger spread cannot move or scale a film.
+  peer.pivot={x:(peer.p.x+p.x)/2,y:(peer.p.y+p.y)/2};
+ }
+ for(const layer of group)touchKeys(layer,peer?['x','y','angle']:['x','y'],'sheet');
+ pointers.set(e.pointerId,{id:linked&&!overhead?'all':l.id,p,group,pivot:peer?.pivot});state.selected=l.id;if(overhead){motionUI();schedule(false)}else refresh();e.preventDefault();
 }
 function move(e){const a=pointers.get(e.pointerId);if(!a)return;if(a.aim){aim(e);return;}const p=xy(e),old=a.p;
  if(a.bend){
@@ -878,8 +885,9 @@ function move(e){const a=pointers.get(e.pointerId);if(!a)return;if(a.aim){aim(e)
  }
  const b=[...pointers.entries()].find(([id,v])=>id!==e.pointerId&&v.id===a.id)?.[1];
  for(const l of a.group){if(l.locked||!state.layers.includes(l))continue;
- if(b){const u={x:old.x-b.p.x,y:old.y-b.p.y},v={x:p.x-b.p.x,y:p.y-b.p.y};const d1=Math.hypot(u.x,u.y),d2=Math.hypot(v.x,v.y);if(d1>.015&&d2>.015){const angle=Math.atan2(v.y,v.x)-Math.atan2(u.y,u.x),size=clamp(l.size*d2/d1,.25,1.8),scale=size/l.size,c=Math.cos(angle)*scale,s=Math.sin(angle)*scale;
- const ox=l.x-b.p.x,oy=l.y-b.p.y;l.x=b.p.x+c*ox-s*oy;l.y=b.p.y+s*ox+c*oy;l.angle+=angle;l.size=size;}}
+ if(b){const u={x:old.x-b.p.x,y:old.y-b.p.y},v={x:p.x-b.p.x,y:p.y-b.p.y};const d1=Math.hypot(u.x,u.y),d2=Math.hypot(v.x,v.y);if(d1>.015&&d2>.015){const angle=Math.atan2(u.x*v.y-u.y*v.x,u.x*v.x+u.y*v.y),c=Math.cos(angle),s=Math.sin(angle);
+ const pivot=a.pivot,ox=l.x-pivot.x,oy=l.y-pivot.y;
+ l.x=pivot.x+c*ox-s*oy;l.y=pivot.y+s*ox+c*oy;l.angle+=angle;}}
  else{l.x+=p.x-old.x;l.y+=p.y-old.y;}
  sampleKeys(l,'sheet');
  }a.p=p;if(!overhead&&!steering&&$('films').dataset?.page==='edit')updateSliders();schedule(false);e.preventDefault();}
@@ -1047,7 +1055,14 @@ function init(){if(output){initProjector();return;}
  $('bend').onclick=()=>{bending=!bending;$('bend').classList.toggle('active',bending);$('bend').textContent=bending?'Bending • tap to exit':'Bend with touch'};
  $('table').addEventListener('pointerdown',e=>{if(overhead){benchDown(e);return}const id=Number(e.target.closest('[data-sheet]')?.dataset.sheet);
  if(!id&&state.loop&&(steering||e.target.id==="target")){$('table').setPointerCapture(e.pointerId);pointers.set(e.pointerId,{aim:true});aim(e);return;}
- if(!id&&bending&&selected()&&!selected().locked&&!steering){
+ if(!id&&bending&&!steering){
+  const first=[...pointers.values()].find(v=>v.bend===selected()&&v.bend);
+  if(first){
+   const l=first.bend;finishKeys(l,'bend',false);
+   first.group=linked?state.layers.filter(x=>!x.locked):[l];first.id=linked?'all':l.id;delete first.bend;
+  }
+ }
+ if(!id&&bending&&![...pointers.values()].some(v=>v.group?.includes(selected()))&&selected()&&!selected().locked&&!steering){
   $('table').setPointerCapture(e.pointerId);touchKeys(selected(),['wave','phase'],'bend');pointers.set(e.pointerId,{bend:selected(),p:xy(e)});motionUI();e.preventDefault();return;
  }
  const l=id?state.layers.find(x=>x.id===id):(selected()&&!selected().locked?selected():[...state.layers].reverse().find(x=>!x.locked));if(l&&!l.locked){$('table').setPointerCapture(e.pointerId);start(e,l);}});$('table').addEventListener('pointermove',move);for(const type of ['pointerup','pointercancel','lostpointercapture'])$('table').addEventListener(type,end);
