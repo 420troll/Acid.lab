@@ -60,3 +60,18 @@ console.log('PASS: dual-touch motion, finite bounded fields, approximate phase-a
  assert.notDeepEqual(tray.phi,settled[0]);
  console.log('PASS 60s stable oil, two drifting bubble layers, drift off and touch wake');
 }
+{
+ const tray=new LiquidEngine(128);
+ tray.seedDish();tray.strength=.54;
+ const touch={id:7,x:.51,y:.5,mode:'press',radius:.11,press:.5,vx:0,vy:0,swirl:0};
+ for(let i=0;i<130;i++)tray.step(1/45,[touch]);
+ const held=tray.phi.slice();
+ for(let i=0;i<120;i++)tray.step(1/45,[touch]);
+ assert.deepEqual(tray.phi,held,'stationary pressure must stop pumping');
+ assert.ok(tray.gap.some(x=>x>.1));
+ for(let i=0;i<180;i++)tray.step();
+ assert.ok(tray.gap.every(x=>x<.001));
+ assert.ok(tray.phi.every(Number.isFinite));
+ assert.equal(tray.squeeze.size,0);
+ console.log('PASS static press, release and plate recovery');
+}
