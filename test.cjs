@@ -88,6 +88,13 @@ for(const i of [0,2,3,1]){
   return pr&&g.getUniform(pr,g.getUniformLocation(pr,'optics'))===i;
  },i);
 }
+await page.selectOption('#qualityRay',{index:1});
+await output.waitForFunction(()=>{
+ const g=document.querySelector('#oilOut').getContext('webgl'),pr=g.getParameter(g.CURRENT_PROGRAM);
+ return g.getUniform(pr,g.getUniformLocation(pr,'hq'))===1;
+});
+await page.selectOption('#qualityRay',{index:0});
+assert.ok(await page.evaluate(()=>engine.strength<.6&&engine.strength>.45));
 await page.selectOption('#frontInk',{label:'Gold'});
 await page.selectOption('#rearInk',{label:'Violet'});
 assert.deepEqual(await page.evaluate(()=>{const f=snapshot();return [f.nearDye,f.farDye]}),[[.99,.68,.065],[.32,.055,.91]]);
