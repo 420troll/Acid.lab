@@ -24,7 +24,7 @@ footer label{display:grid;gap:2px;font-size:13px}footer select{padding:7px}
 <label>Pressure <input id="strength" type="range" min="0" max="100" value="45"></label><label>Glass gap <input id="gap" type="range" min="0" max="100" value="48"></label><label>Viscosity <input id="viscosity" type="range" min="0" max="100" value="42"></label><label>Surface tension <input id="tension" type="range" min="0" max="100" value="65"></label><label>Front ink <input id="bubbles" type="range" min="0" max="100" value="88"></label><label>Rear ink <input id="focus" type="range" min="0" max="100" value="78"></label><label>Bubble drift <input id="flow" type="range" min="-100" max="100" value="12"></label><label>Fluid grid <select id="quality"><option value="96">96 × 96 / Fast</option><option value="128">128 × 128 / Normal</option><option value="160" selected>160 × 160 / Fine</option><option value="192">192 × 192 / Detail</option><option value="256">256 × 256 / High</option></select></label><div class="tools"><button id="seed">Re-form</button><button id="clear">Drain</button></div><div class="tools"><button id="pause">Pause</button><button id="guides" class="active">Guides</button></div></aside></main>
 <footer><label>Refraction<input id="bend" type="range" min="0" max="150" value="85"></label><div id="colors"></div><label>Front <select id="frontInk"></select></label><label>Rear <select id="rearInk"></select></label></footer></div>
 <div id="projection"><canvas id="out"></canvas><p id="note">Waiting for Liquid Light… Double-click for fullscreen.</p></div><div id="error"></div>
-<script src="liquid-engine.js?v=12"></script><script>
+<script src="liquid-engine.js?v=13"></script><script>
 'use strict';
 // Keep a held contact on the instrument. Leave browser controls alone.
 for(const name of ['contextmenu','dragstart','selectstart']){
@@ -65,7 +65,9 @@ function move(e){const t=contacts.get(e.pointerId);if(!t)return;e.preventDefault
  }
  if(t.mode==='drop'&&now-t.lastDrop>44){engine.drop(t.x,t.y,.023+t.pressure*.043,t.dropColor);t.lastDrop=now;}}
 function end(e){const t=contacts.get(e.pointerId);if(t)t.el?.remove();contacts.delete(e.pointerId);}
-function snapshot(){engine.pack(oil,depth);return{type:'frame',n:engine.n,oil,depth,black:blackout,hq:$('qualityRay').selectedIndex===1,optics:$('lens').selectedIndex,bend:+$('bend').value/100,nearDye:shades[$('frontInk').selectedIndex][1],farDye:shades[$('rearInk').selectedIndex][1],bubbles:+$('bubbles').value/100,focus:+$('focus').value/100,gap:+$('gap').value/100};}
+const mixes=[['Tide',[5,4,6,3]],['Ember',[0,7,1,2]],['Carnival',[5,2,0,6]],['Twilight',[3,2,4,1]]];
+const inks=[...shades.map(([name,rgb])=>[name,Array(4).fill(rgb).flat()]),...mixes.map(([name,list])=>[name,list.flatMap(i=>shades[i][1])])];
+function snapshot(){engine.pack(oil,depth);return{type:'frame',n:engine.n,oil,depth,black:blackout,hq:$('qualityRay').selectedIndex===1,optics:$('lens').selectedIndex,bend:+$('bend').value/100,frontSet:inks[$('frontInk').selectedIndex][1],rearSet:inks[$('rearInk').selectedIndex][1],bubbles:+$('bubbles').value/100,focus:+$('focus').value/100,gap:+$('gap').value/100};}
 function broadcast(now,force=false){if(force||now-lastSend>32){lastSend=now;channel.postMessage(lastFrame);}}
 function tick(now){
  const elapsed=lastTick?Math.min(.05,(now-lastTick)/1000):0;lastTick=now;acc+=elapsed;frameCount++;
@@ -82,8 +84,8 @@ function tick(now){
 function outputWindow(p){if(allPopups[p]&&!allPopups[p].closed){allPopups[p].focus();return;}allPopups[p]=window.open(p==='crt'?'./index.html?output=1':location.pathname+'?projection='+p,'acid-liquid-'+p,p==='crt'?'popup,width=704,height=432':'popup,width=1280,height=720');if(!allPopups[p])$('readout').textContent='Allow projector popups';}
 function init(){
  if(isOut){document.body.classList.add('projector');renderer=makeRenderer($('out'),profile,fail);channel.onmessage=e=>{if(e.data.type==='frame'){lastFrame=e.data;renderer(lastFrame);$('note').style.display='none';}};window.addEventListener('resize',()=>renderer(lastFrame));$('projection').ondblclick=()=>document.documentElement.requestFullscreen?.().catch(()=>{});channel.postMessage({type:'hello'});return;}
- for(const [id,pick] of [['frontInk',5],['rearInk',2]]){
-  for(const [name] of shades){const o=document.createElement('option');o.textContent=name;$(id).append(o)}
+ for(const [id,pick] of [['frontInk',8],['rearInk',9]]){
+  for(const [name] of inks){const o=document.createElement('option');o.textContent=name;$(id).append(o)}
   $(id).selectedIndex=pick;
  }
  const looks=[[0,0],[88,0],[0,78],[88,78]];
